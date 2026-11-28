@@ -1,0 +1,16 @@
+{% macro more_button(label, title='Actions', edit_url=none, delete_url=none, confirm_target=none, confirm_text=none, folder_id=none) -%}
+<button type="button" class="more-button"
+        {% if folder_id is not none %}data-folder-menu="{{ folder_id }}"{% endif %}
+        {% if edit_url %}data-edit-url="{{ edit_url }}"{% endif %}
+        {% if delete_url %}data-delete-url="{{ delete_url }}"{% endif %}
+        {% if confirm_target %}data-confirm-target="{{ confirm_target }}"{% endif %}
+        {% if confirm_text %}data-confirm-text="{{ confirm_text }}"{% endif %}
+        aria-haspopup="menu" aria-expanded="false"
+        aria-label="{{ label }}" title="{{ title }}">
+    <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+        <circle cx="3.5" cy="8" r="1.25"/>
+        <circle cx="8" cy="8" r="1.25"/>
+        <circle cx="12.5" cy="8" r="1.25"/>
+    </svg>
+</button>
+{%- endmacro %}

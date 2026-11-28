@@ -1,3 +1,4 @@
+{% from "_action_menu.html" import more_button %}
 <!doctype html>
 <html lang="en">
 <head>
@@ -6,14 +7,46 @@
     <title>References</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
     <script defer src="{{ url_for('static', filename='resize-panel.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='action-menu.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='folders.js') }}"></script>
 </head>
 <body>
     <div class="main-area">
         <aside class="folder-panel" id="folders" aria-labelledby="folder-title">
-            <h2 class="folder-header" id="folder-title">Folders</h2>
-            <div class="folder-list">
-                <div class="folder-row"><span aria-hidden="true">📁</span> My refs</div>
+            <div class="folder-header">
+                <h2 id="folder-title">Folders</h2>
+                <button type="button" class="icon-button" id="new-folder"
+                        title="New folder" aria-label="New folder">
+                    <svg width="12" height="12" viewBox="0 0 16 16" fill="none"
+                         stroke="currentColor" stroke-width="1.75" stroke-linecap="round"
+                         aria-hidden="true">
+                        <path d="M8 3v10M3 8h10"/>
+                    </svg>
+                </button>
             </div>
+            <ul class="folder-list" id="folder-list">
+                {% for folder in folders %}
+                <li class="folder-row{{ ' active' if active_folder and folder.id == active_folder.id else '' }}"
+                    data-folder-id="{{ folder.id }}"
+                    data-folder-name="{{ folder.name }}"
+                    data-folder-count="{{ folder.reference_count }}">
+                    <a class="folder-link"
+                       href="{{ url_for('index', folder=folder.id) }}"
+                       {% if active_folder and folder.id == active_folder.id %}aria-current="page"{% endif %}>
+                        <span aria-hidden="true">📁</span>
+                        <span class="folder-name">{{ folder.name }}</span>
+                        <span class="folder-count">({{ folder.reference_count }})</span>
+                    </a>
+                    {{ more_button(
+                        label='Actions for ' ~ folder.name,
+                        title='Folder actions',
+                        folder_id=folder.id
+                    ) }}
+                </li>
+                {% else %}
+                <li class="folder-hint">No folders yet.</li>
+                {% endfor %}
+            </ul>
         </aside>
 
         <div class="resizer" role="separator" tabindex="0" aria-label="Resize Folders panel"
@@ -22,12 +55,19 @@
 
         <main class="references-panel">
             <header class="references-header">
-                {% if references is none %}
-                <h1>References</h1>
-                {% else %}
-                <h1>{{ references | length }} {{ 'reference' if references | length == 1 else 'references' }}</h1>
-                {% endif %}
-                <a class="add-reference" href="{{ url_for('new_reference') }}">+ Add reference</a>
+                <div class="references-heading">
+                    {% if active_folder %}
+                    <span class="active-folder-name">{{ active_folder.name }}</span>
+                    <span aria-hidden="true">·</span>
+                    {% endif %}
+                    {% if references is none %}
+                    <h1>References</h1>
+                    {% else %}
+                    <h1>{{ references | length }} {{ 'reference' if references | length == 1 else 'references' }}</h1>
+                    {% endif %}
+                </div>
+                <a class="add-reference"
+                   href="{{ url_for('new_reference', folder=active_folder.id) if active_folder else url_for('new_reference') }}">+ Add reference</a>
             </header>
 
             {% if error %}

@@ -5,7 +5,16 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from config import app, db
 from db_helper import reset_db, seed_db
-from repositories.folder_repository import get_or_create_default_folder
+from repositories.folder_repository import (
+    DEFAULT_FOLDER_NAME,
+    create_folder,
+    delete_folder,
+    get_folder,
+    get_folders,
+    get_or_create_default_folder,
+    next_folder_name,
+    rename_folder,
+)
 from repositories.reference_repository import (
     create_reference,
     get_reference,
@@ -57,25 +66,97 @@ def validate_reference_form(ref_type, filled):
     return None
 
 
+def _load_folder_view(selected_folder_id=None):
+    folders = get_folders()
+    active_folder = None
+    if selected_folder_id is not None:
+        active_folder = next(
+            (folder for folder in folders if folder["id"] == selected_folder_id),
+            None,
+        )
+    if active_folder is None and folders:
+        active_folder = folders[0]
+
+    references = (
+        get_references(folder_id=active_folder["id"])
+        if active_folder is not None
+        else []
+    )
+    return folders, active_folder, references
+
+
 @app.get("/")
 def index():
+    folder_id = request.args.get("folder", type=int)
+    folders, active_folder, references = _load_folder_view(folder_id)
     return render_template(
         "index.html",
-        references=get_references(),
+        folders=folders,
+        active_folder=active_folder,
+        references=references,
         error=None,
     )
 
 
+@app.post("/folders")
+def add_folder():
+    base_name = request.form.get("folder_name", "").strip()
+    name = next_folder_name(base_name or DEFAULT_FOLDER_NAME)
+    try:
+        folder = create_folder(name)
+        return redirect(url_for("index", folder=folder["id"]))
+    except IntegrityError:
+        db.session.rollback()
+        abort(409)
+
+
+@app.post("/folders/<int:folder_id>/rename")
+def rename_folder_route(folder_id):
+    base_name = request.form.get("folder_name", "").strip()
+    if not base_name:
+        return redirect(url_for("index", folder=folder_id))
+
+    name = next_folder_name(base_name, exclude_id=folder_id)
+    try:
+        renamed = rename_folder(folder_id, name)
+    except IntegrityError:
+        db.session.rollback()
+        abort(409)
+
+    if not renamed:
+        abort(404)
+
+    return redirect(url_for("index", folder=folder_id))
+
+
+@app.post("/folders/<int:folder_id>/delete")
+def delete_folder_route(folder_id):
+    if not delete_folder(folder_id):
+        abort(404)
+
+    return redirect(url_for("index"))
+
+
 @app.route("/references/new", methods=["GET", "POST"])
 def new_reference():
+    folders = get_folders()
+
     if request.method == "GET":
+        folder_id = request.args.get("folder", type=int)
+        folder = get_folder(folder_id) if folder_id is not None else None
+        if folder is None and folders:
+            folder = folders[0]
         return render_template(
             "new_reference.html",
             error=None,
             filled={"reference_type": "book"},
+            folders=folders,
+            folder=folder,
         )
 
     ref_type = request.form.get("reference_type", "book")
+    folder_id = request.form.get("folder_id", type=int)
+    folder = get_folder(folder_id) if folder_id is not None else None
     filled = request.form.to_dict()
     filled["reference_type"] = ref_type
 
@@ -84,6 +165,8 @@ def new_reference():
             "new_reference.html",
             error="Choose a valid reference type.",
             filled=filled,
+            folders=folders,
+            folder=folder,
         ), 400
 
     filled.update(read_reference_form(ref_type))
@@ -94,12 +177,18 @@ def new_reference():
             "new_reference.html",
             error=error,
             filled=filled,
+            folders=folders,
+            folder=folder,
         ), 400
 
     try:
-        folder = get_or_create_default_folder()
-        create_reference(ref_type, {**filled, "year": int(filled["year"])}, folder["id"])
-        return redirect(url_for("index"))
+        target_folder = folder or get_or_create_default_folder()
+        create_reference(
+            ref_type,
+            {**filled, "year": int(filled["year"])},
+            target_folder["id"],
+        )
+        return redirect(url_for("index", folder=target_folder["id"]))
 
     except IntegrityError:
         db.session.rollback()
@@ -107,6 +196,8 @@ def new_reference():
             "new_reference.html",
             error="Citation key already exists.",
             filled=filled,
+            folders=folders,
+            folder=folder,
         ), 400
 
 
@@ -119,12 +210,15 @@ def edit_reference(ref_type, ref_id):
     if reference is None:
         abort(404)
 
+    folder = get_folder(reference["folder_id"])
+
     if request.method == "GET":
         return render_template(
             "edit_reference.html",
             ref_type=ref_type,
             error=None,
             filled=reference,
+            folder=folder,
         )
 
     filled = read_reference_form(ref_type)
@@ -135,11 +229,12 @@ def edit_reference(ref_type, ref_id):
             ref_type=ref_type,
             error=error,
             filled=filled,
+            folder=folder,
         ), 400
 
     try:
         update_reference(ref_type, ref_id, {**filled, "year": int(filled["year"])})
-        return redirect(url_for("index"))
+        return redirect(url_for("index", folder=reference["folder_id"]))
     except IntegrityError:
         db.session.rollback()
         return render_template(
@@ -147,24 +242,28 @@ def edit_reference(ref_type, ref_id):
             ref_type=ref_type,
             error="Citation key already exists.",
             filled=filled,
+            folder=folder,
         ), 400
 
 
 @app.post("/references/<ref_type>/<int:ref_id>/delete")
 def delete_reference(ref_type, ref_id):
     try:
+        reference = get_reference(ref_type, ref_id)
         deleted = remove_reference(ref_type, ref_id)
     except SQLAlchemyError:
         app.logger.exception("Could not delete reference %s/%s", ref_type, ref_id)
         db.session.rollback()
         try:
-            references = get_references()
+            folders, active_folder, references = _load_folder_view()
         except SQLAlchemyError:
             db.session.rollback()
-            references = None
+            folders, active_folder, references = [], None, None
 
         return render_template(
             "index.html",
+            folders=folders,
+            active_folder=active_folder,
             references=references,
             error="Could not delete the reference. Please try again.",
         ), 500
@@ -172,7 +271,7 @@ def delete_reference(ref_type, ref_id):
     if not deleted:
         abort(404)
 
-    return redirect(url_for("index"))
+    return redirect(url_for("index", folder=reference["folder_id"]))
 
 
 if getenv("TEST_ENV") == "true":

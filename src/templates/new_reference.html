@@ -9,7 +9,17 @@
 <body class="form-page">
     <main class="reference-form-panel">
         <h1>Add reference</h1>
-        <form class="reference-form" method="post" action="{{ url_for('new_reference') }}">
+        <p class="form-folder">
+            <label for="folder_id">Folder:</label>
+            <select id="folder_id" name="folder_id" form="reference-form" class="folder-picker">
+                {% for item in folders %}
+                <option value="{{ item.id }}"{% if folder and item.id == folder.id %} selected{% endif %}>📁 {{ item.name }}</option>
+                {% else %}
+                <option value="" selected>📁 Project folder</option>
+                {% endfor %}
+            </select>
+        </p>
+        <form class="reference-form" id="reference-form" method="post" action="{{ url_for('new_reference') }}">
     <label for="reference_type">Reference type</label>
 <select id="reference_type" name="reference_type">
     <option value="book"
@@ -63,7 +73,7 @@
 
     <div class="form-actions">
         <button type="submit">Save reference</button>
-        <a href="{{ url_for('index') }}">Cancel</a>
+        <a href="{{ url_for('index', folder=folder.id) if folder else url_for('index') }}">Cancel</a>
     </div>
 
     {% if error %}
