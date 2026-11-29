@@ -69,7 +69,8 @@ User can edit a reference
     Go To  http://${SERVER}/seed_db
     Go To  ${HOME_URL}
     Hover  .reference >> nth=0
-    Click  .edit-reference >> nth=0
+    Click  .reference >> nth=0 >> .more-button
+    Click  a[data-menu-action="edit"]
     Get Text  h1  ==  Edit book reference
     Get Property  input[name="key"]  value  ==  Martin08
     Fill Text  input[name="title"]  Clean Code (2nd Edition)
@@ -83,9 +84,10 @@ User can edit a reference
 User can delete a reference
     Go To  http://${SERVER}/seed_db
     Go To  ${HOME_URL}
-    Handle Future Dialogs  action=accept
     Hover  .reference >> nth=0
-    Click  .delete-reference button >> nth=0
+    Click  .reference >> nth=0 >> .more-button
+    Click  button[data-menu-action="delete"]
+    Click  css=#action-confirm-form button[type="submit"]
     Get Text  h1  ==  3 references
     Get Element Count  .reference  ==  3
 
@@ -93,9 +95,10 @@ User can delete a reference
 User can cancel deleting a reference
     Go To  http://${SERVER}/seed_db
     Go To  ${HOME_URL}
-    Handle Future Dialogs  action=dismiss
     Hover  .reference >> nth=0
-    Click  .delete-reference button >> nth=0
+    Click  .reference >> nth=0 >> .more-button
+    Click  button[data-menu-action="delete"]
+    Click  css=#action-confirm-cancel
     Get Text  h1  ==  4 references
     Get Element Count  .reference  ==  4
     Get Text  body  *=  \\cite{Martin08}

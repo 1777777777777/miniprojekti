@@ -331,58 +331,15 @@ body {
     border-radius: 3px;
 }
 
-.reference:hover {
+.reference:hover,
+.reference:has(.more-button[aria-expanded="true"]) {
     background: #252525;
 }
 
-.edit-reference {
+.reference .more-button {
     position: absolute;
-    right: 12px;
-    bottom: 4px;
-    color: #5c5c5c;
-    font-family: Consolas, monospace;
-    font-size: 9px;
-    text-decoration: none;
-    opacity: 0;
-}
-
-.reference:hover .edit-reference,
-.reference:focus-within .edit-reference {
-    opacity: 1;
-}
-
-.edit-reference:hover,
-.edit-reference:focus-visible {
-    color: #e8ecf0;
-    text-decoration: underline;
-}
-
-.delete-reference {
-    position: absolute;
-    right: 56px;
-    bottom: 4px;
-    opacity: 0;
-}
-
-.reference:hover .delete-reference,
-.reference:focus-within .delete-reference {
-    opacity: 1;
-}
-
-.delete-reference button {
-    padding: 0;
-    border: 0;
-    background: transparent;
-    color: #5c5c5c;
-    font-family: Consolas, monospace;
-    font-size: 9px;
-    cursor: pointer;
-}
-
-.delete-reference button:hover,
-.delete-reference button:focus-visible {
-    color: #e8ecf0;
-    text-decoration: underline;
+    right: 4px;
+    bottom: 2px;
 }
 
 .reference-header {
