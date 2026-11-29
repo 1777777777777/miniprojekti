@@ -36,6 +36,16 @@ REQUIRED_FIELDS = {
 }
 
 SQLITE_MAX_INTEGER = "9223372036854775807"
+MAX_FOLDER_NAME_LENGTH = 100
+MAX_FIELD_LENGTHS = {
+    "key": 100,
+    "author": 500,
+    "title": 500,
+    "publisher": 300,
+    "journal": 300,
+    "booktitle": 300,
+    "pages": 50,
+}
 
 
 def read_reference_form(ref_type):
@@ -48,11 +58,13 @@ def validate_reference_form(ref_type, filled):
     if any(not filled[f] for f in required):
         return "All required fields must be filled."
 
-    year = filled["year"]
-    if not year.isascii() or not year.isdecimal():
-        return "Publication year must be a positive number."
+    for field in REFERENCE_FIELDS[ref_type]:
+        max_len = MAX_FIELD_LENGTHS.get(field)
+        if max_len and len(filled[field]) > max_len:
+            return f"Maximum length for {field} is {max_len} characters."
 
-    normalized_year = year.lstrip("0")
+    year = filled["year"]
+    normalized_year = year.lstrip("0") if year.isascii() and year.isdecimal() else ""
     if not normalized_year:
         return "Publication year must be a positive number."
 
@@ -101,6 +113,9 @@ def index():
 @app.post("/folders")
 def add_folder():
     base_name = request.form.get("folder_name", "").strip()
+    if len(base_name) > MAX_FOLDER_NAME_LENGTH:
+        abort(400)
+
     name = next_folder_name(base_name or DEFAULT_FOLDER_NAME)
     try:
         folder = create_folder(name)
@@ -115,6 +130,8 @@ def rename_folder_route(folder_id):
     base_name = request.form.get("folder_name", "").strip()
     if not base_name:
         return redirect(url_for("index", folder=folder_id))
+    if len(base_name) > MAX_FOLDER_NAME_LENGTH:
+        abort(400)
 
     name = next_folder_name(base_name, exclude_id=folder_id)
     try:

@@ -12,63 +12,63 @@
         <form class="reference-form" method="post">
             {% if ref_type == "book" %}
             <label for="key">Citation key</label>
-            <input id="key" name="key" value="{{ filled.get('key', '') }}" required>
+            <input id="key" name="key" maxlength="100" value="{{ filled.get('key', '') }}" required>
 
             <label for="author">Author</label>
-            <input id="author" name="author" value="{{ filled.get('author', '') }}" required>
+            <input id="author" name="author" maxlength="500" value="{{ filled.get('author', '') }}" required>
 
             <label for="title">Book title</label>
-            <input id="title" name="title" value="{{ filled.get('title', '') }}" required>
+            <input id="title" name="title" maxlength="500" value="{{ filled.get('title', '') }}" required>
 
             <label for="year">Publication year</label>
             <input id="year" name="year" type="number" step="1" min="1" value="{{ filled.get('year', '') }}" required>
 
             <label for="publisher">Publisher</label>
-            <input id="publisher" name="publisher" value="{{ filled.get('publisher', '') }}" required>
+            <input id="publisher" name="publisher" maxlength="300" value="{{ filled.get('publisher', '') }}" required>
 
             <label for="pages">Pages (optional)</label>
-            <input id="pages" name="pages" value="{{ filled.get('pages', '') }}" placeholder="42 or 42–48">
+            <input id="pages" name="pages" maxlength="50" value="{{ filled.get('pages', '') }}" placeholder="42 or 42–48">
 
             {% elif ref_type == "article" %}
             <label for="key">Citation key</label>
-            <input id="key" name="key" value="{{ filled.get('key', '') }}" required>
+            <input id="key" name="key" maxlength="100" value="{{ filled.get('key', '') }}" required>
 
             <label for="author">Author</label>
-            <input id="author" name="author" value="{{ filled.get('author', '') }}" required>
+            <input id="author" name="author" maxlength="500" value="{{ filled.get('author', '') }}" required>
 
             <label for="title">Article title</label>
-            <input id="title" name="title" value="{{ filled.get('title', '') }}" required>
+            <input id="title" name="title" maxlength="500" value="{{ filled.get('title', '') }}" required>
 
             <label for="year">Publication year</label>
             <input id="year" name="year" type="number" step="1" min="1"
                    value="{{ filled.get('year', '') }}" required>
 
             <label for="journal">Journal name</label>
-            <input id="journal" name="journal"
+            <input id="journal" name="journal" maxlength="300"
                    value="{{ filled.get('journal', '') }}" required>
 
             <label for="pages">Pages (optional)</label>
-            <input id="pages" name="pages" value="{{ filled.get('pages', '') }}"
+            <input id="pages" name="pages" maxlength="50" value="{{ filled.get('pages', '') }}"
                    placeholder="42 or 42–48">
 
             {% elif ref_type == "inproceedings" %}
             <label for="key">Citation key</label>
-            <input id="key" name="key" value="{{ filled.get('key', '') }}" required>
+            <input id="key" name="key" maxlength="100" value="{{ filled.get('key', '') }}" required>
 
             <label for="author">Author</label>
-            <input id="author" name="author" value="{{ filled.get('author', '') }}" required>
+            <input id="author" name="author" maxlength="500" value="{{ filled.get('author', '') }}" required>
 
             <label for="title">Paper title</label>
-            <input id="title" name="title" value="{{ filled.get('title', '') }}" required>
+            <input id="title" name="title" maxlength="500" value="{{ filled.get('title', '') }}" required>
 
             <label for="year">Publication year</label>
             <input id="year" name="year" type="number" step="1" min="1" value="{{ filled.get('year', '') }}" required>
 
             <label for="booktitle">Proceedings</label>
-            <input id="booktitle" name="booktitle" value="{{ filled.get('booktitle', '') }}" required>
+            <input id="booktitle" name="booktitle" maxlength="300" value="{{ filled.get('booktitle', '') }}" required>
 
             <label for="pages">Pages (optional)</label>
-            <input id="pages" name="pages" value="{{ filled.get('pages', '') }}" placeholder="42 or 42–48">
+            <input id="pages" name="pages" maxlength="50" value="{{ filled.get('pages', '') }}" placeholder="42 or 42–48">
 
             {% endif %}
 

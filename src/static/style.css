@@ -345,17 +345,21 @@ body {
 .reference-header {
     display: flex;
     align-items: baseline;
-    flex-wrap: wrap;
-    gap: 2px 6px;
+    gap: 6px;
+    min-width: 0;
     margin-bottom: 2px;
-    overflow-wrap: anywhere;
 }
 
 .reference-header h2 {
-    flex: 1 1 12rem;
+    flex: 1 1 0;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .reference-type {
+    flex-shrink: 0;
     color: #75b4f4;
     font-size: 11px;
     font-weight: 700;
@@ -374,6 +378,14 @@ body {
     font: 11px/1.35 Consolas, monospace;
 }
 
+.citation-key {
+    flex-shrink: 0;
+    max-width: 24ch;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 .citation-key,
 .metadata dt {
     color: #a2a2a2;
@@ -381,8 +393,14 @@ body {
 
 .metadata {
     margin: 0;
+    padding-right: 26px;
     color: #dce0e6;
-    overflow-wrap: anywhere;
+}
+
+.metadata > div {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .metadata dt,
@@ -439,7 +457,8 @@ body {
     gap: 6px;
 }
 
-.reference-form input {
+.reference-form input,
+.reference-form select {
     width: 100%;
     margin-bottom: 8px;
     padding: 8px 10px;
@@ -448,6 +467,63 @@ body {
     background: #222;
     color: inherit;
     font: inherit;
+}
+
+.reference-form input[type="hidden"] {
+    display: none;
+}
+
+.reference-form fieldset {
+    display: grid;
+    gap: 6px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.reference-form fieldset[hidden] {
+    display: none;
+}
+
+.reference-form select#reference_type {
+    appearance: none;
+    padding-right: 32px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 16 16' fill='none' stroke='%23a2a2a2' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    font-weight: 700;
+    text-transform: uppercase;
+    cursor: pointer;
+}
+
+.reference-form select#reference_type.book {
+    color: #75b4f4;
+}
+
+.reference-form select#reference_type.article {
+    color: #e0a96d;
+}
+
+.reference-form select#reference_type.inproceedings {
+    color: #c88cdc;
+}
+
+.reference-form select#reference_type option {
+    background: #222;
+    font-weight: 700;
+}
+
+.reference-form select#reference_type option[value="book"] {
+    color: #75b4f4;
+}
+
+.reference-form select#reference_type option[value="article"] {
+    color: #e0a96d;
+}
+
+.reference-form select#reference_type option[value="inproceedings"] {
+    color: #c88cdc;
 }
 
 .form-actions {

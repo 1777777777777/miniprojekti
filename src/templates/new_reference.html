@@ -22,28 +22,19 @@
         <form class="reference-form" id="reference-form" method="post" action="{{ url_for('new_reference') }}">
     <label for="reference_type">Reference type</label>
 <select id="reference_type" name="reference_type">
-    <option value="book"
-        {% if filled.get('reference_type', 'book') == 'book' %}selected{% endif %}>
-        Book
-    </option>
-    <option value="article"
-        {% if filled.get('reference_type') == 'article' %}selected{% endif %}>
-        Article
-    </option>
-    <option value="inproceedings"
-        {% if filled.get('reference_type') == 'inproceedings' %}selected{% endif %}>
-        Inproceedings
-    </option>
+    <option value="book"{% if filled.get('reference_type', 'book') == 'book' %} selected{% endif %}>BOOK</option>
+    <option value="article"{% if filled.get('reference_type') == 'article' %} selected{% endif %}>ARTICLE</option>
+    <option value="inproceedings"{% if filled.get('reference_type') == 'inproceedings' %} selected{% endif %}>INPROCEEDINGS</option>
 </select>
 
 <label for="key">Citation key</label>
-<input id="key" name="key" value="{{ filled.get('key', '') }}" required>
+<input id="key" name="key" maxlength="100" value="{{ filled.get('key', '') }}" required>
 
 <label for="author">Author</label>
-<input id="author" name="author" value="{{ filled.get('author', '') }}" required>
+<input id="author" name="author" maxlength="500" value="{{ filled.get('author', '') }}" required>
 
 <label for="title">Title</label>
-<input id="title" name="title" value="{{ filled.get('title', '') }}" required>
+<input id="title" name="title" maxlength="500" value="{{ filled.get('title', '') }}" required>
 
 <label for="year">Publication year</label>
 <input id="year" name="year" type="number" step="1" min="1"
@@ -51,24 +42,24 @@
 
 <fieldset id="book-fields">
     <label for="publisher">Publisher</label>
-    <input id="publisher" name="publisher"
+    <input id="publisher" name="publisher" maxlength="300"
            value="{{ filled.get('publisher', '') }}" required>
 </fieldset>
 
 <fieldset id="article-fields" hidden disabled>
     <label for="journal">Journal name</label>
-    <input id="journal" name="journal"
+    <input id="journal" name="journal" maxlength="300"
            value="{{ filled.get('journal', '') }}" required>
 </fieldset>
 
 <fieldset id="inproceedings-fields" hidden disabled>
     <label for="booktitle">Proceedings</label>
-    <input id="booktitle" name="booktitle"
+    <input id="booktitle" name="booktitle" maxlength="300"
            value="{{ filled.get('booktitle', '') }}" required>
 </fieldset>
 
 <label for="pages">Pages (optional)</label>
-<input id="pages" name="pages" value="{{ filled.get('pages', '') }}"
+<input id="pages" name="pages" maxlength="50" value="{{ filled.get('pages', '') }}"
        placeholder="42 or 42–48">
 
     <div class="form-actions">
@@ -91,6 +82,7 @@
         const isArticle = typeSelect.value === "article";
         const isInproceedings = typeSelect.value === "inproceedings";
 
+        typeSelect.className = typeSelect.value;
         bookFields.hidden = isArticle || isInproceedings;
         bookFields.disabled = isArticle || isInproceedings;
         articleFields.hidden = !isArticle || isInproceedings;

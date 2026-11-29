@@ -21,6 +21,7 @@ function createFolderEditForm(action, value, placeholder, count = 0) {
     const input = document.createElement('input');
     input.className = 'folder-input';
     input.name = 'folder_name';
+    input.maxLength = 100;
     input.autocomplete = 'off';
     if (value) input.value = value;
     if (placeholder) input.placeholder = placeholder;

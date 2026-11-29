@@ -34,7 +34,7 @@
                        href="{{ url_for('index', folder=folder.id) }}"
                        {% if active_folder and folder.id == active_folder.id %}aria-current="page"{% endif %}>
                         <span aria-hidden="true">📁</span>
-                        <span class="folder-name">{{ folder.name }}</span>
+                        <span class="folder-name" title="{{ folder.name }}">{{ folder.name }}</span>
                         <span class="folder-count">({{ folder.reference_count }})</span>
                     </a>
                     {{ more_button(
@@ -57,7 +57,7 @@
             <header class="references-header">
                 <div class="references-heading">
                     {% if active_folder %}
-                    <span class="active-folder-name">{{ active_folder.name }}</span>
+                    <span class="active-folder-name" title="{{ active_folder.name }}">{{ active_folder.name }}</span>
                     <span aria-hidden="true">·</span>
                     {% endif %}
                     {% if references is none %}
@@ -80,8 +80,8 @@
        <li class="reference">
            <div class="reference-header">
                <span class="reference-type {{ reference.ref_type }}">{{ reference.ref_type | upper }}</span>
-               <h2>{{ reference.title }}</h2>
-               <code class="citation-key" aria-label="Citation key">\cite{ {{- reference.key -}} }</code>
+               <h2 title="{{ reference.title }}">{{ reference.title }}</h2>
+               <code class="citation-key" aria-label="Citation key" title="\cite{ {{- reference.key -}} }">\cite{ {{- reference.key -}} }</code>
            </div>
         
            <dl class="metadata">
