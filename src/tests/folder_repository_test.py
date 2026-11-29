@@ -15,6 +15,7 @@ from repositories.folder_repository import (  # pylint: disable=wrong-import-pos
     get_folder,
     get_folders,
     get_or_create_default_folder,
+    next_folder_name,
     rename_folder,
 )
 from repositories.reference_repository import (  # pylint: disable=wrong-import-position
@@ -115,3 +116,14 @@ class TestFolderRepository(unittest.TestCase):
         second = get_or_create_default_folder()
         self.assertEqual(first["name"], DEFAULT_FOLDER_NAME)
         self.assertEqual(first, second)
+
+    def test_next_folder_name_increments_suffix_for_existing_names(self):
+        self.assertEqual(next_folder_name(), "Project folder")
+        first = create_folder("Project folder")
+        self.assertEqual(next_folder_name(), "Project folder (2)")
+        self.assertEqual(
+            next_folder_name("Project folder", exclude_id=first["id"]),
+            "Project folder",
+        )
+        create_folder("Project folder (2)")
+        self.assertEqual(next_folder_name(), "Project folder (3)")

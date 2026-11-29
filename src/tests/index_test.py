@@ -8,6 +8,8 @@ from sqlalchemy import text  # pylint: disable=wrong-import-position
 
 from config import app, db  # pylint: disable=wrong-import-position
 from db_helper import reset_db, seed_db, setup_db  # pylint: disable=wrong-import-position
+from repositories.folder_repository import create_folder  # pylint: disable=wrong-import-position
+from repositories.reference_repository import create_reference  # pylint: disable=wrong-import-position
 import index  # noqa: F401, pylint: disable=unused-import,wrong-import-position
 
 
@@ -405,3 +407,141 @@ class TestReferenceMutationRoutes(IndexRouteTestCase):
             self.assertNotIn(b"No references yet.", response.data)
         finally:
             setup_db()
+
+
+class TestFolderRoutes(IndexRouteTestCase):
+    def test_create_folder_with_name_redirects_and_displays_empty_folder(self):
+        response = self.client.post(
+            "/folders",
+            data={"folder_name": "Thesis"},
+            follow_redirects=True,
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"Thesis", response.data)
+        self.assertIn(b"0 references", response.data)
+
+    def test_create_folder_without_name_uses_default_name(self):
+        first = self.client.post("/folders", data={"folder_name": ""}, follow_redirects=True)
+        second = self.client.post("/folders", data={"folder_name": "   "}, follow_redirects=True)
+
+        self.assertEqual(first.status_code, 200)
+        self.assertIn(b"Project folder", first.data)
+        self.assertEqual(second.status_code, 200)
+        self.assertIn(b"Project folder (2)", second.data)
+
+    def test_create_folder_duplicate_name_appends_incrementing_suffix(self):
+        create_folder("Thesis")
+
+        second = self.client.post(
+            "/folders",
+            data={"folder_name": "Thesis"},
+            follow_redirects=True,
+        )
+        third = self.client.post(
+            "/folders",
+            data={"folder_name": "Thesis"},
+            follow_redirects=True,
+        )
+
+        self.assertEqual(second.status_code, 200)
+        self.assertIn(b"Thesis (2)", second.data)
+        self.assertEqual(third.status_code, 200)
+        self.assertIn(b"Thesis (3)", third.data)
+
+    def test_selecting_folder_filters_references_and_adds_to_selected_folder(self):
+        seed_db()
+        thesis = create_folder("Thesis")
+
+        empty_view = self.client.get(f"/?folder={thesis['id']}")
+        self.assertEqual(empty_view.status_code, 200)
+        self.assertIn(b"0 references", empty_view.data)
+        self.assertNotIn(b"Martin08", empty_view.data)
+
+        created = self.client.post(
+            "/references/new",
+            data={
+                "folder_id": str(thesis["id"]),
+                "key": "Martin08",
+                "author": "Robert C. Martin",
+                "title": "Clean Code",
+                "year": "2008",
+                "publisher": "Prentice Hall",
+            },
+            follow_redirects=True,
+        )
+        self.assertEqual(created.status_code, 200)
+        self.assertIn(b"1 reference", created.data)
+        self.assertIn(b"Martin08", created.data)
+
+    def test_rename_folder_updates_name_and_disambiguates_duplicate(self):
+        thesis = create_folder("Thesis")
+        create_folder("Seminar")
+
+        ok = self.client.post(
+            f"/folders/{thesis['id']}/rename",
+            data={"folder_name": "Master Thesis"},
+            follow_redirects=True,
+        )
+        self.assertEqual(ok.status_code, 200)
+        self.assertIn(b"Master Thesis", ok.data)
+
+        dup = self.client.post(
+            f"/folders/{thesis['id']}/rename",
+            data={"folder_name": "Seminar"},
+            follow_redirects=True,
+        )
+        self.assertEqual(dup.status_code, 200)
+        self.assertIn(b"Seminar (2)", dup.data)
+
+        missing = self.client.post("/folders/999/rename", data={"folder_name": "Other"})
+        self.assertEqual(missing.status_code, 404)
+
+    def test_delete_folder_removes_folder_and_its_references(self):
+        thesis = create_folder("Thesis")
+        create_reference(
+            "book",
+            {
+                "key": "Knuth97",
+                "title": "TAOCP",
+                "author": "Knuth",
+                "year": 1997,
+                "publisher": "AW",
+            },
+            thesis["id"],
+        )
+
+        response = self.client.post(
+            f"/folders/{thesis['id']}/delete",
+            follow_redirects=True,
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertNotIn(b"Thesis", response.data)
+        self.assertNotIn(b"Knuth97", response.data)
+
+        missing = self.client.post("/folders/999/delete")
+        self.assertEqual(missing.status_code, 404)
+
+    def test_folder_and_reference_reject_values_exceeding_max_length(self):
+        long_folder = self.client.post("/folders", data={"folder_name": "F" * 101})
+        self.assertEqual(long_folder.status_code, 400)
+
+        thesis = create_folder("Thesis")
+        long_rename = self.client.post(
+            f"/folders/{thesis['id']}/rename",
+            data={"folder_name": "R" * 101},
+        )
+        self.assertEqual(long_rename.status_code, 400)
+
+        long_key = self.client.post(
+            "/references/new",
+            data={
+                "key": "K" * 101,
+                "author": "Author",
+                "title": "Title",
+                "year": "2024",
+                "publisher": "Publisher",
+            },
+        )
+        self.assertEqual(long_key.status_code, 400)
+        self.assertIn(b"Maximum length for key is 100 characters.", long_key.data)
