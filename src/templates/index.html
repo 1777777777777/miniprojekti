@@ -6,16 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>References</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-    <script>
-        try {
-            const w = Number(localStorage.getItem('folderPanelWidth'));
-            if (w >= 160 && w <= 480) {
-                const maxW = Math.min(480, Math.max(160, window.innerWidth - 320));
-                document.documentElement.style.setProperty('--folder-width', `${Math.min(maxW, Math.round(w))}px`);
-            }
-        } catch {}
-    </script>
-    <script defer src="{{ url_for('static', filename='resize-panel.js') }}"></script>
+    <script src="{{ url_for('static', filename='resize-panel.js') }}"></script>
     <script defer src="{{ url_for('static', filename='action-menu.js') }}"></script>
     <script defer src="{{ url_for('static', filename='folders.js') }}"></script>
 </head>

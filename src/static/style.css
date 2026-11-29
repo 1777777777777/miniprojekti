@@ -1,3 +1,7 @@
+:root {
+    color-scheme: dark;
+}
+
 * {
     box-sizing: border-box;
 }
@@ -474,10 +478,6 @@ body:has(.resizer.dragging) {
     font: inherit;
 }
 
-.reference-form input[type="hidden"] {
-    display: none;
-}
-
 .reference-form fieldset {
     display: grid;
     gap: 6px;
@@ -581,6 +581,10 @@ body:has(.resizer.dragging) {
     color: #a2a2a2;
 }
 
+.references-panel > .form-status {
+    margin: 12px;
+}
+
 .form-folder {
     display: flex;
     align-items: center;
@@ -627,7 +631,6 @@ body:has(.resizer.dragging) {
     max-width: 184px;
     margin: 0;
     padding: 4px;
-    list-style: none;
     border: 1px solid #383838;
     border-radius: 5px;
     background: #242424;

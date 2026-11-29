@@ -149,7 +149,7 @@ function startRenameFolder(folderId) {
 
     const currentName = row.dataset.folderName;
     const count = Number(row.dataset.folderCount || 0);
-    const savedHtml = row.innerHTML;
+    const savedNodes = [...row.childNodes];
 
     const { form, input } = createFolderEditForm(
         `/folders/${folderId}/rename`,
@@ -168,7 +168,7 @@ function startRenameFolder(folderId) {
         form,
         input,
         () => {
-            row.innerHTML = savedHtml;
+            row.replaceChildren(...savedNodes);
         },
         () => {
             const nextName = input.value.trim();
