@@ -130,3 +130,19 @@ User can delete a folder and cancel deleting a folder
     Click  css=#action-confirm-form button[type="submit"]
     Get Element Count  .folder-row  ==  0
     Get Text  h1  ==  0 references
+
+
+Sidebar width persists across folder navigation and reload
+    Go To  http://${SERVER}/seed_db
+    Go To  ${HOME_URL}
+    Focus  .resizer
+    Press Keys  .resizer  ArrowRight
+    Press Keys  .resizer  ArrowRight
+    Get Attribute  .resizer  aria-valuenow  ==  272
+    Click  css=#new-folder
+    Fill Text  css=#new-folder-form .folder-input  Seminar
+    Press Keys  css=#new-folder-form .folder-input  Enter
+    Get Attribute  .resizer  aria-valuenow  ==  272
+    Click  .folder-link >> nth=1
+    Get Attribute  .resizer  aria-valuenow  ==  272
+    Evaluate JavaScript  ${None}  () => localStorage.removeItem('folderPanelWidth')

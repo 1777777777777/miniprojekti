@@ -1,24 +1,62 @@
 const folders = document.getElementById('folders');
 const resizer = document.querySelector('.resizer');
+const storageKey = 'folderPanelWidth';
 const minWidth = 160;
+const maxAllowedWidth = 480;
+const defaultWidth = 240;
 
-function resizeFolders(width) {
-    const maxWidth = Math.min(480, Math.max(minWidth, window.innerWidth - 320));
-    const nextWidth = Math.min(maxWidth, Math.max(minWidth, Math.round(width)));
-    folders.style.setProperty('--folder-width', `${nextWidth}px`);
+function loadSavedWidth() {
+    try {
+        const saved = Number(localStorage.getItem(storageKey));
+        if (Number.isFinite(saved) && saved >= minWidth && saved <= maxAllowedWidth) {
+            return Math.round(saved);
+        }
+    } catch {}
+    return defaultWidth;
+}
+
+function saveWidth(width) {
+    try {
+        localStorage.setItem(storageKey, String(width));
+    } catch {}
+}
+
+let preferredWidth = loadSavedWidth();
+
+function maxViewportWidth() {
+    return Math.min(maxAllowedWidth, Math.max(minWidth, window.innerWidth - 320));
+}
+
+function applyWidth(targetWidth) {
+    const maxWidth = maxViewportWidth();
+    const nextWidth = Math.min(maxWidth, Math.max(minWidth, Math.round(targetWidth)));
+    document.documentElement.style.setProperty('--folder-width', `${nextWidth}px`);
     resizer.setAttribute('aria-valuemax', maxWidth);
     resizer.setAttribute('aria-valuenow', nextWidth);
+    return nextWidth;
+}
+
+function setUserWidth(width) {
+    preferredWidth = applyWidth(width);
+    saveWidth(preferredWidth);
 }
 
 resizer.addEventListener('pointerdown', (event) => {
     if (event.button !== 0) return;
+    event.preventDefault();
     resizer.setPointerCapture(event.pointerId);
     resizer.classList.add('dragging');
 });
 
 resizer.addEventListener('pointermove', (event) => {
     if (!resizer.hasPointerCapture(event.pointerId)) return;
-    resizeFolders(event.clientX - folders.getBoundingClientRect().left);
+    setUserWidth(event.clientX - folders.getBoundingClientRect().left);
+});
+
+resizer.addEventListener('pointerup', (event) => {
+    if (resizer.hasPointerCapture(event.pointerId)) {
+        resizer.releasePointerCapture(event.pointerId);
+    }
 });
 
 resizer.addEventListener('lostpointercapture', () => {
@@ -26,15 +64,20 @@ resizer.addEventListener('lostpointercapture', () => {
 });
 
 resizer.addEventListener('keydown', (event) => {
-    const width = Number(resizer.getAttribute('aria-valuenow'));
-    const widths = { ArrowLeft: width - 16, ArrowRight: width + 16, Home: minWidth, End: 480 };
+    const current = Number(resizer.getAttribute('aria-valuenow'));
+    const widths = {
+        ArrowLeft: current - 16,
+        ArrowRight: current + 16,
+        Home: minWidth,
+        End: maxAllowedWidth,
+    };
     if (!Object.hasOwn(widths, event.key)) return;
     event.preventDefault();
-    resizeFolders(widths[event.key]);
+    setUserWidth(widths[event.key]);
 });
 
 function fitFolders() {
-    if (resizer.offsetWidth) resizeFolders(Number(resizer.getAttribute('aria-valuenow')));
+    if (resizer.offsetWidth) applyWidth(preferredWidth);
 }
 
 window.addEventListener('resize', fitFolders);

@@ -186,6 +186,12 @@ function folderDeleteNote(count) {
 newFolderButton.addEventListener('click', startNewFolder);
 
 folderList.addEventListener('click', (e) => {
+    const activeLink = e.target.closest('.folder-link[aria-current="page"]');
+    if (activeLink && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
+        e.preventDefault();
+        return;
+    }
+
     const moreBtn = e.target.closest('button[data-folder-menu]');
     if (!moreBtn) return;
 
@@ -209,11 +215,4 @@ folderList.addEventListener('click', (e) => {
             deleteAction: `/folders/${folderId}/delete`,
         },
     ], e.detail === 0);
-});
-
-folderList.addEventListener('dblclick', (e) => {
-    const row = e.target.closest('.folder-row[data-folder-id]');
-    if (!row || e.target.closest('.more-button')) return;
-    e.preventDefault();
-    startRenameFolder(Number(row.dataset.folderId));
 });

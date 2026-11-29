@@ -316,6 +316,11 @@ body {
     outline: 0;
 }
 
+body:has(.resizer.dragging) {
+    cursor: col-resize;
+    user-select: none;
+}
+
 .reference-list {
     display: flex;
     flex-direction: column;
