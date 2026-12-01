@@ -1,8 +1,7 @@
 from sqlalchemy import text
 
 from config import db
-
-DEFAULT_FOLDER_NAME = "Project folder"
+from util import DEFAULT_FOLDER_NAME, disambiguate_folder_name
 
 
 def get_folders():
@@ -55,15 +54,9 @@ def get_or_create_default_folder():
 
 
 def next_folder_name(base_name=DEFAULT_FOLDER_NAME, exclude_id=None):
-    existing = {
+    existing = [
         folder["name"]
         for folder in get_folders()
         if folder["id"] != exclude_id
-    }
-    if base_name not in existing:
-        return base_name
-
-    suffix = 2
-    while f"{base_name} ({suffix})" in existing:
-        suffix += 1
-    return f"{base_name} ({suffix})"
+    ]
+    return disambiguate_folder_name(existing, base_name)

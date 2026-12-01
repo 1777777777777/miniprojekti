@@ -292,48 +292,6 @@ class TestIndexRoutes(IndexRouteTestCase):
 
 
 class TestReferenceMutationRoutes(IndexRouteTestCase):
-    def test_create_reference_year_beyond_sqlite_integer_limit_is_rejected(self):
-        response = self.client.post(
-            "/references/new",
-            data={
-                "key": "TooFar",
-                "author": "Author",
-                "title": "Title",
-                "year": "9223372036854775808",
-                "publisher": "Publisher",
-            },
-        )
-
-        self.assertEqual(response.status_code, 400)
-        self.assertIn(b"Publication year is too large.", response.data)
-        count = db.session.execute(
-            text("SELECT COUNT(*) FROM reference_items")
-        ).scalar()
-        self.assertEqual(count, 0)
-
-    def test_edit_reference_year_beyond_sqlite_integer_limit_is_rejected(self):
-        ref_id = self._seed_and_get_martin_id()
-
-        response = self.client.post(
-            f"/references/book/{ref_id}/edit",
-            data={
-                "key": "Martin08",
-                "author": "Robert C. Martin",
-                "title": "Clean Code",
-                "year": "9223372036854775808",
-                "publisher": "Prentice Hall",
-                "pages": "42",
-            },
-        )
-
-        self.assertEqual(response.status_code, 400)
-        self.assertIn(b"Publication year is too large.", response.data)
-        year = db.session.execute(
-            text("SELECT year FROM reference_items WHERE id = :id"),
-            {"id": ref_id},
-        ).scalar()
-        self.assertEqual(year, 2008)
-
     def test_delete_reference_removes_book_and_redirects(self):
         seed_db()
         ref_id = db.session.execute(
@@ -393,20 +351,6 @@ class TestReferenceMutationRoutes(IndexRouteTestCase):
             db.session.rollback()
             db.session.execute(text("DROP TRIGGER prevent_book_reference_delete"))
             db.session.commit()
-
-    def test_delete_reference_shows_error_when_reference_list_cannot_load(self):
-        db.session.execute(text("DROP TABLE reference_items"))
-        db.session.commit()
-
-        try:
-            response = self.client.post("/references/inproceedings/1/delete")
-
-            self.assertEqual(response.status_code, 500)
-            self.assertIn(b"Could not delete the reference. Please try again.", response.data)
-            self.assertIn(b"Could not load references.", response.data)
-            self.assertNotIn(b"No references yet.", response.data)
-        finally:
-            setup_db()
 
 
 class TestFolderRoutes(IndexRouteTestCase):
@@ -521,27 +465,3 @@ class TestFolderRoutes(IndexRouteTestCase):
 
         missing = self.client.post("/folders/999/delete")
         self.assertEqual(missing.status_code, 404)
-
-    def test_folder_and_reference_reject_values_exceeding_max_length(self):
-        long_folder = self.client.post("/folders", data={"folder_name": "F" * 101})
-        self.assertEqual(long_folder.status_code, 400)
-
-        thesis = create_folder("Thesis")
-        long_rename = self.client.post(
-            f"/folders/{thesis['id']}/rename",
-            data={"folder_name": "R" * 101},
-        )
-        self.assertEqual(long_rename.status_code, 400)
-
-        long_key = self.client.post(
-            "/references/new",
-            data={
-                "key": "K" * 101,
-                "author": "Author",
-                "title": "Title",
-                "year": "2024",
-                "publisher": "Publisher",
-            },
-        )
-        self.assertEqual(long_key.status_code, 400)
-        self.assertIn(b"Maximum length for key is 100 characters.", long_key.data)

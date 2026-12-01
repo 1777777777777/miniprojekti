@@ -26,8 +26,17 @@ jobs:
         run: uv sync
       - name: Run Pylint
         run: uv run pylint src
-      - name: Run unit tests
-        run: uv run pytest src/tests
+      - name: Run unit tests with coverage
+        run: uv run coverage run --branch -m pytest src/tests
+      - name: Coverage report
+        run: uv run coverage xml
+      - name: Coverage report to Codecov
+        if: github.event_name == 'push'
+        uses: codecov/codecov-action@v5
+        with:
+          fail_ci_if_error: false
+        env:
+          CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
       - name: Install Playwright browser
         run: uv run rfbrowser install --with-deps chromium
       - name: Run robot tests

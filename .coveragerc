@@ -1,0 +1,8 @@
+[run]
+source = src
+branch = True
+omit = src/config.py, src/db_helper.py, src/index.py, src/repositories/**, src/tests/**
+
+[report]
+exclude_also =
+    if __name__ == .__main__.:

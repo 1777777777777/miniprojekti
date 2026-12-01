@@ -26,13 +26,14 @@
             </div>
             <ul class="folder-list" id="folder-list">
                 {% for folder in folders %}
-                <li class="folder-row{{ ' active' if active_folder and folder.id == active_folder.id else '' }}"
+                {% set is_current_folder = not query and active_folder and folder.id == active_folder.id %}
+                <li class="folder-row{{ ' active' if is_current_folder else '' }}"
                     data-folder-id="{{ folder.id }}"
                     data-folder-name="{{ folder.name }}"
                     data-folder-count="{{ folder.reference_count }}">
                     <a class="folder-link"
                        href="{{ url_for('index', folder=folder.id) }}"
-                       {% if active_folder and folder.id == active_folder.id %}aria-current="page"{% endif %}>
+                       {% if is_current_folder %}aria-current="page"{% endif %}>
                         <span aria-hidden="true">📁</span>
                         <span class="folder-name" title="{{ folder.name }}">{{ folder.name }}</span>
                         <span class="folder-count">({{ folder.reference_count }})</span>

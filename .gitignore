@@ -10,3 +10,6 @@ report.html
 *.png
 !misc/*.png
 playwright-log.txt
+.coverage
+coverage.xml
+htmlcov/

@@ -1,0 +1,18 @@
+[MAIN]
+ignore-paths=src/tests
+
+[MESSAGE CONTROL]
+disable=missing-module-docstring,
+        missing-function-docstring,
+        missing-class-docstring,
+        missing-final-newline
+
+[FORMAT]
+max-line-length=100
+
+[REFACTORING]
+max-nested-blocks=4
+
+[DESIGN]
+max-args=6
+max-statements=35

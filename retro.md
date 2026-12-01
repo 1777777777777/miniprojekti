@@ -24,4 +24,4 @@ Kesto: 30 mins
 - Silti olisi mukava jos työt aloitettaisiin aiemmin
 - Viime tinkaan ennen deadlinea tekeminen aiheuttaa tarpeetonta stressiä ja epätietoisuutta siitä kuka tekee mitäkin
 - Tulee myös turhan kiire jos kaikki ei sujukaan ongelmitta ja korjaukset vaativat enemmän aikaa
-- **Kolme konkreettista parannuskohdetta seuraavaan sprinttiin: Käytetään jatkossa forkkia ominaisuuden lisäämisessä, jokainen lisää ainakin yhden user storyn DEEP-mallin mukaisesti, assignataan itselle taski kun aloitetaan ja suljetaan oma issue**
+- **Kolme konkreettista parannuskohdetta seuraavaan sprinttiin: Käytetään jatkossa pull requesteja isompien ominaisuuksien lisäämisessä, jokainen lisää ainakin yhden user storyn DEEP-mallin mukaisesti, assignataan itselle taski kun aloitetaan ja suljetaan oma issue**
