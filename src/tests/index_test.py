@@ -465,3 +465,208 @@ class TestFolderRoutes(IndexRouteTestCase):
 
         missing = self.client.post("/folders/999/delete")
         self.assertEqual(missing.status_code, 404)
+
+    def test_folder_and_reference_reject_values_exceeding_max_length(self):
+        long_folder = self.client.post("/folders", data={"folder_name": "F" * 101})
+        self.assertEqual(long_folder.status_code, 400)
+
+        thesis = create_folder("Thesis")
+        long_rename = self.client.post(
+            f"/folders/{thesis['id']}/rename",
+            data={"folder_name": "R" * 101},
+        )
+        self.assertEqual(long_rename.status_code, 400)
+
+        long_key = self.client.post(
+            "/references/new",
+            data={
+                "key": "K" * 101,
+                "author": "Author",
+                "title": "Title",
+                "year": "2024",
+                "publisher": "Publisher",
+            },
+        )
+        self.assertEqual(long_key.status_code, 400)
+        self.assertIn(b"Maximum length for key is 100 characters.", long_key.data)
+
+
+class TestSearchRoutes(IndexRouteTestCase):
+    def _add_book(self, folder_id, key, author, title, year, pages=""):
+        return create_reference(
+            "book",
+            {
+                "key": key,
+                "author": author,
+                "title": title,
+                "year": year,
+                "publisher": "Test Publisher",
+                "pages": pages,
+            },
+            folder_id,
+        )
+
+    def _add_article(self, folder_id, key, author, title, year, journal):
+        return create_reference(
+            "article",
+            {
+                "key": key,
+                "author": author,
+                "title": title,
+                "year": year,
+                "journal": journal,
+            },
+            folder_id,
+        )
+
+    def test_search_matches_multiple_words_across_fields(self):
+        folder = create_folder("Thesis")
+
+        self._add_book(
+            folder["id"],
+            "Lovelace1843",
+            "Ada Lovelace",
+            "Analytical Engine",
+            1843,
+        )
+        self._add_book(
+            folder["id"],
+            "Lovelace1844",
+            "Ada Lovelace",
+            "Another Book",
+            1844,
+        )
+
+        response = self.client.get("/?query=Ada+1843")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"Lovelace1843", response.data)
+        self.assertNotIn(b"Lovelace1844", response.data)
+
+    def test_search_matches_pages_field(self):
+        folder = create_folder("Thesis")
+
+        self._add_book(
+            folder["id"],
+            "PagesTest",
+            "Test Author",
+            "Test Book",
+            2020,
+            pages="42-48",
+        )
+
+        response = self.client.get("/?query=42-48")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"PagesTest", response.data)
+
+    def test_search_covers_all_folders(self):
+        first_folder = create_folder("Thesis")
+        second_folder = create_folder("Seminar")
+
+        self._add_book(
+            first_folder["id"],
+            "ThesisBook",
+            "Author A",
+            "Thesis Book",
+            2020,
+        )
+        self._add_book(
+            second_folder["id"],
+            "SeminarBook",
+            "Author B",
+            "Seminar Book",
+            2021,
+        )
+
+        response = self.client.get("/?query=SeminarBook")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"SeminarBook", response.data)
+        self.assertNotIn(b"ThesisBook", response.data)
+        self.assertIn(b"Seminar", response.data)
+
+    def test_filter_by_reference_type_without_text_query(self):
+        folder = create_folder("Thesis")
+
+        self._add_book(
+            folder["id"],
+            "BookTest",
+            "Test Author",
+            "Test Book",
+            2020,
+        )
+        self._add_article(
+            folder["id"],
+            "ArticleTest",
+            "Test Author",
+            "Test Article",
+            2021,
+            "Test Journal",
+        )
+
+        response = self.client.get("/?ref_type=article")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"ArticleTest", response.data)
+        self.assertNotIn(b"BookTest", response.data)
+        self.assertIn(b"All folders", response.data)
+
+    def test_search_and_reference_type_filter_work_together(self):
+        folder = create_folder("Thesis")
+
+        self._add_book(
+            folder["id"],
+            "BookSmith",
+            "John Smith",
+            "Test Book",
+            2020,
+        )
+        self._add_article(
+            folder["id"],
+            "ArticleSmith",
+            "John Smith",
+            "Test Article",
+            2020,
+            "Test Journal",
+        )
+
+        response = self.client.get("/?query=Smith&ref_type=article")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"ArticleSmith", response.data)
+        self.assertNotIn(b"BookSmith", response.data)
+
+    def test_search_with_no_matches_shows_empty_message(self):
+        response = self.client.get("/?query=NoSuchReference123")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(
+            b"No references match the current search and filters.",
+            response.data,
+        )
+        
+    def test_invalid_reference_type_defaults_to_all(self):
+        folder = create_folder("Thesis")
+
+        self._add_book(
+            folder["id"],
+            "BookTest",
+            "Test Author",
+            "Test Book",
+            2020,
+        )
+        self._add_article(
+            folder["id"],
+            "ArticleTest",
+            "Test Author",
+            "Test Article",
+            2021,
+            "Test Journal",
+        )
+
+        response = self.client.get("/?ref_type=invalid")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"BookTest", response.data)
+        self.assertIn(b"ArticleTest", response.data)

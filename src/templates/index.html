@@ -57,7 +57,7 @@
         <main class="references-panel">
             <header class="references-header">
                 <div class="references-heading">
-                    {% if query %}
+                    {% if search_active %}
                     <span class="active-folder-name">All folders</span>
                     <span aria-hidden="true">·</span>
                     {% elif active_folder %}
@@ -66,7 +66,7 @@
                     {% endif %}
                     {% if references is none %}
                     <h1>References</h1>
-                    {% elif query %}
+                    {% elif search_active %}
                     <h1>{{ references | length }} {{ 'result' if references | length == 1 else 'results' }}</h1>
                     {% else %}
                     <h1>{{ references | length }} {{ 'reference' if references | length == 1 else 'references' }}</h1>
@@ -85,10 +85,19 @@
                         value="{{ query | default('') }}"
                         placeholder="Search references..."
                     >
+
+                    <label class="sr-only" for="reference-type-filter">Filter by reference type</label>
+                    <select id="reference-type-filter" name="ref_type">
+                        <option value="all"{% if selected_type == 'all' %} selected{% endif %}>All types</option>
+                        <option value="book"{% if selected_type == 'book' %} selected{% endif %}>Books</option>
+                        <option value="article"{% if selected_type == 'article' %} selected{% endif %}>Articles</option>
+                        <option value="inproceedings"{% if selected_type == 'inproceedings' %} selected{% endif %}>Inproceedings</option>
+                    </select>
+
                     <button type="submit" class="search-submit" title="Search" aria-label="Search">
                         <svg width="12" height="12" viewBox="0 0 16 16" fill="none"
-                             stroke="currentColor" stroke-width="1.6" stroke-linecap="round"
-                             aria-hidden="true">
+                            stroke="currentColor" stroke-width="1.6" stroke-linecap="round"
+                            aria-hidden="true">
                             <circle cx="7" cy="7" r="4.5"/>
                             <path d="M10.5 10.5L14 14"/>
                         </svg>
@@ -109,7 +118,7 @@
            <div class="reference-header">
                <span class="reference-type {{ reference.ref_type }}">{{ reference.ref_type | upper }}</span>
                <h2 title="{{ reference.title }}">{{ reference.title }}</h2>
-               {% if query and reference.folder_name %}
+               {% if search_active and reference.folder_name %}
                <a class="reference-folder"
                   href="{{ url_for('index', folder=reference.folder_id) }}"
                   title="Open folder {{ reference.folder_name }}">📁 {{ reference.folder_name }}</a>
@@ -148,8 +157,8 @@
             {% elif references is none %}
             <p class="empty-message">Could not load references. <a href="{{ url_for('index') }}">Retry loading references</a>.</p>
             {% else %}
-                {% if query %}
-                <p class="empty-message">No references match “{{ query }}”.</p>
+                {% if search_active %}
+                <p class="empty-message">No references match the current search and filters.</p>
                 {% else %}
                 <p class="empty-message">No references yet.</p>
                 {% endif %}
