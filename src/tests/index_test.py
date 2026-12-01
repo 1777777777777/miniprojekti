@@ -49,6 +49,8 @@ class TestIndexRoutes(IndexRouteTestCase):
     def test_new_reference_page(self):
         response = self.client.get("/references/new")
         self.assertEqual(response.status_code, 200)
+        self.assertIn(b'<label for="doi">DOI (optional)</label>', response.data)
+        self.assertIn(b'<input id="doi" name="doi" type="text"', response.data)
 
     def test_create_reference_valid(self):
         response = self.client.post(

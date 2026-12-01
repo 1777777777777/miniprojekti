@@ -20,6 +20,9 @@
             </select>
         </p>
         <form class="reference-form" id="reference-form" method="post" action="{{ url_for('new_reference') }}">
+<label for="doi">DOI (optional)</label>
+<input id="doi" name="doi" type="text" value="{{ filled.get('doi', '') }}">
+
     <label for="reference_type">Reference type</label>
 <select id="reference_type" name="reference_type">
     <option value="book"{% if filled.get('reference_type', 'book') == 'book' %} selected{% endif %}>BOOK</option>
