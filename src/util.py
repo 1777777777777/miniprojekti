@@ -32,6 +32,7 @@ SEARCHABLE_FIELDS = (
     "publisher",
     "journal",
     "booktitle",
+    "pages",
 )
 
 
@@ -76,11 +77,14 @@ def validate_reference_form(ref_type, filled):
 
 
 def reference_matches(reference, query):
-    clean_query = query.strip().casefold()
-    return any(
-        clean_query in str(reference.get(field, "") or "").casefold()
+    words = query.strip().casefold().split()
+
+    searchable_text = " ".join(
+        str(reference.get(field, "") or "")
         for field in SEARCHABLE_FIELDS
-    )
+    ).casefold()
+
+    return all(word in searchable_text for word in words)
 
 
 def filter_references(references, query):

@@ -30,83 +30,6 @@ from util import (
     validate_reference_form,
 )
 
-
-REFERENCE_FIELDS = {
-    "book": ("key", "author", "title", "year", "publisher", "pages"),
-    "article": ("key", "author", "title", "year", "journal", "pages"),
-    "inproceedings": ("key", "author", "title", "year", "booktitle", "pages"),
-}
-
-REQUIRED_FIELDS = {
-    "book": ("key", "author", "title", "year", "publisher"),
-    "article": ("key", "author", "title", "year", "journal"),
-    "inproceedings": ("key", "author", "title", "year", "booktitle"),
-}
-
-SQLITE_MAX_INTEGER = "9223372036854775807"
-MAX_FOLDER_NAME_LENGTH = 100
-MAX_FIELD_LENGTHS = {
-    "key": 100,
-    "author": 500,
-    "title": 500,
-    "publisher": 300,
-    "journal": 300,
-    "booktitle": 300,
-    "pages": 50,
-}
-
-SEARCHABLE_FIELDS = (
-    "key",
-    "author",
-    "title",
-    "year",
-    "publisher",
-    "journal",
-    "booktitle",
-    "pages",
-)
-
-def reference_matches(reference, query):
-    words = query.casefold().split()
-
-    searchable_text = " ".join(
-        str(reference.get(field, "") or "")
-        for field in SEARCHABLE_FIELDS
-    ).casefold()
-
-    return all(word in searchable_text for word in words)
-
-
-def read_reference_form(ref_type):
-    fields = REFERENCE_FIELDS[ref_type]
-    return {f: request.form.get(f, "").strip() for f in fields}
-
-
-def validate_reference_form(ref_type, filled):
-    required = REQUIRED_FIELDS[ref_type]
-    if any(not filled[f] for f in required):
-        return "All required fields must be filled."
-
-    for field in REFERENCE_FIELDS[ref_type]:
-        max_len = MAX_FIELD_LENGTHS.get(field)
-        if max_len and len(filled[field]) > max_len:
-            return f"Maximum length for {field} is {max_len} characters."
-
-    year = filled["year"]
-    normalized_year = year.lstrip("0") if year.isascii() and year.isdecimal() else ""
-    if not normalized_year:
-        return "Publication year must be a positive number."
-
-    if len(normalized_year) > len(SQLITE_MAX_INTEGER) or (
-        len(normalized_year) == len(SQLITE_MAX_INTEGER)
-        and normalized_year > SQLITE_MAX_INTEGER
-    ):
-        return "Publication year is too large."
-
-    filled["year"] = normalized_year
-    return None
-
-
 def _load_folder_view(selected_folder_id=None):
     folders = get_folders()
     active_folder = None
@@ -133,24 +56,16 @@ def index():
     selected_type = request.args.get("ref_type", "all")
 
     folders, active_folder, references = _load_folder_view(folder_id)
-    if query:
-        references = filter_references(get_references(), query)
 
-    # Search and type filtering cover all folders
+    # Search and type filtering cover all folders.
     if query or selected_type != "all":
         references = get_references()
 
-    search_active = bool(query) or selected_type != "all"
-
-    # Apply text search
+    # Apply text search.
     if query:
-        references = [
-            reference
-            for reference in references
-            if reference_matches(reference, query)
-        ]
+        references = filter_references(references, query)
 
-    # Apply reference-type filter
+    # Apply reference-type filter.
     if selected_type in REFERENCE_FIELDS:
         references = [
             reference
@@ -159,6 +74,8 @@ def index():
         ]
     else:
         selected_type = "all"
+
+    search_active = bool(query) or selected_type != "all"
 
     return render_template(
         "index.html",
