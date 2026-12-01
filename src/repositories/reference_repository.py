@@ -8,10 +8,13 @@ REFERENCE_TYPES = ("book", "article", "inproceedings")
 def get_references(folder_id=None):
     where = "WHERE folder_id = :folder_id" if folder_id is not None else ""
     sql = text(f"""
-        SELECT *
-        FROM reference_items
+        SELECT
+            r.*,
+            f.name AS folder_name
+        FROM reference_items AS r
+        JOIN folders AS f ON f.id = r.folder_id
         {where}
-        ORDER BY id
+        ORDER BY r.id
     """)
 
     rows = db.session.execute(sql, {"folder_id": folder_id}).mappings()

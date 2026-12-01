@@ -4,7 +4,7 @@ from flask import abort, jsonify, redirect, render_template, request, url_for
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from config import app, db
-from db_helper import reset_db, seed_db
+from db_helper import reset_db, seed_db, setup_db
 from repositories.folder_repository import (
     DEFAULT_FOLDER_NAME,
     create_folder,
@@ -46,6 +46,26 @@ MAX_FIELD_LENGTHS = {
     "booktitle": 300,
     "pages": 50,
 }
+
+SEARCHABLE_FIELDS = (
+    "key",
+    "author",
+    "title",
+    "year",
+    "publisher",
+    "journal",
+    "booktitle",
+)
+
+def reference_matches(reference, query):
+    # Toimii sekä sanakirjoille että SQLAlchemy Row -tuloksille.
+    data = reference if isinstance(reference, dict) else reference._mapping
+
+    query = query.casefold()
+    return any(
+        query in str(data.get(field, "") or "").casefold()
+        for field in SEARCHABLE_FIELDS
+    )
 
 
 def read_reference_form(ref_type):
@@ -100,12 +120,21 @@ def _load_folder_view(selected_folder_id=None):
 @app.get("/")
 def index():
     folder_id = request.args.get("folder", type=int)
+    query = request.args.get("query", "").strip()
     folders, active_folder, references = _load_folder_view(folder_id)
+    if query:
+        references = get_references()
+        references = [
+            reference
+            for reference in references
+            if reference_matches(reference, query)
+        ]
     return render_template(
         "index.html",
         folders=folders,
         active_folder=active_folder,
         references=references,
+        query=query,
         error=None,
     )
 
