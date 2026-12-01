@@ -13,3 +13,15 @@ Kesto: 30 mins
 - Mitä aiemmin pyrkii aloittamaan, sitä vähemmän stressiä ennen tapaamista (materiaalin lukeminen / repon vilkuilukin on hyvä aloitus)
 - Kysytään jos tulee ongelmia tai on epävarma
 - **Kolme konkreettista parannuskohdetta seuraavaan sprinttiin: Projekti OKD-klusterille, Repossa ei ylimääräistä tavaraa, kolme yllä mainittua taulua valmiina**
+
+
+### Sprintin 2 retrospektiivi
+
+Kesto: 30 mins
+
+- Mad, Sad, Glad retrospektiivi
+- Positiivisena asiana tuli edellistä sprinttiä parempi tahti
+- Silti olisi mukava jos työt aloitettaisiin aiemmin
+- Viime tinkaan ennen deadlinea tekeminen aiheuttaa tarpeetonta stressiä ja epätietoisuutta siitä kuka tekee mitäkin
+- Tulee myös turhan kiire jos kaikki ei sujukaan ongelmitta ja korjaukset vaativat enemmän aikaa
+- **Kolme konkreettista parannuskohdetta seuraavaan sprinttiin: Käytetään jatkossa forkkia ominaisuuden lisäämisessä, jokainen lisää ainakin yhden user storyn DEEP-mallin mukaisesti, assignataan itselle taski kun aloitetaan ja suljetaan oma issue**
