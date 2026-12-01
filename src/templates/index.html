@@ -56,16 +56,43 @@
         <main class="references-panel">
             <header class="references-header">
                 <div class="references-heading">
-                    {% if active_folder %}
+                    {% if query %}
+                    <span class="active-folder-name">All folders</span>
+                    <span aria-hidden="true">·</span>
+                    {% elif active_folder %}
                     <span class="active-folder-name" title="{{ active_folder.name }}">{{ active_folder.name }}</span>
                     <span aria-hidden="true">·</span>
                     {% endif %}
                     {% if references is none %}
                     <h1>References</h1>
+                    {% elif query %}
+                    <h1>{{ references | length }} {{ 'result' if references | length == 1 else 'results' }}</h1>
                     {% else %}
                     <h1>{{ references | length }} {{ 'reference' if references | length == 1 else 'references' }}</h1>
                     {% endif %}
                 </div>
+                <form class="reference-search" method="get" action="{{ url_for('index') }}">
+                    {% if active_folder %}
+                    <input type="hidden" name="folder" value="{{ active_folder.id }}">
+                    {% endif %}
+
+                    <label class="sr-only" for="reference-query">Search references</label>
+                    <input
+                        id="reference-query"
+                        type="search"
+                        name="query"
+                        value="{{ query | default('') }}"
+                        placeholder="Search references..."
+                    >
+                    <button type="submit" class="search-submit" title="Search" aria-label="Search">
+                        <svg width="12" height="12" viewBox="0 0 16 16" fill="none"
+                             stroke="currentColor" stroke-width="1.6" stroke-linecap="round"
+                             aria-hidden="true">
+                            <circle cx="7" cy="7" r="4.5"/>
+                            <path d="M10.5 10.5L14 14"/>
+                        </svg>
+                    </button>
+                </form>
                 <a class="add-reference"
                    href="{{ url_for('new_reference', folder=active_folder.id) if active_folder else url_for('new_reference') }}">+ Add reference</a>
             </header>
@@ -73,27 +100,6 @@
             {% if error %}
                 <p class="form-status" role="alert">{{ error }}</p>
             {% endif %}
-            <form class="reference-search" method="get" action="{{ url_for('index') }}">
-                {% if active_folder %}
-                <input type="hidden" name="folder" value="{{ active_folder.id }}">
-                {% endif %}
-
-                <label for="reference-query">Search references</label>
-                <input
-                    id="reference-query"
-                    type="search"
-                    name="query"
-                    value="{{ query | default('') }}"
-                    placeholder="Search by title, author, key..."
-                >
-                <button type="submit">Search</button>
-
-                {% if query %}
-                <a href="{{ url_for('index', folder=active_folder.id) if active_folder else url_for('index') }}">
-                    Clear
-                </a>
-                {% endif %}
-            </form>
 
             {% if references %}
                 <ul class="reference-list">
@@ -102,13 +108,13 @@
            <div class="reference-header">
                <span class="reference-type {{ reference.ref_type }}">{{ reference.ref_type | upper }}</span>
                <h2 title="{{ reference.title }}">{{ reference.title }}</h2>
+               {% if query and reference.folder_name %}
+               <a class="reference-folder"
+                  href="{{ url_for('index', folder=reference.folder_id) }}"
+                  title="Open folder {{ reference.folder_name }}">📁 {{ reference.folder_name }}</a>
+               {% endif %}
                <code class="citation-key" aria-label="Citation key" title="\cite{ {{- reference.key -}} }">\cite{ {{- reference.key -}} }</code>
            </div>
-           {% if query %}
-           <div class="reference-folder">
-               <span>Folder:</span> {{ reference.folder_name }}
-           </div>
-           {% endif %}
 
         
            <dl class="metadata">
@@ -141,12 +147,12 @@
             {% elif references is none %}
             <p class="empty-message">Could not load references. <a href="{{ url_for('index') }}">Retry loading references</a>.</p>
             {% else %}
-    {% if query %}
-    <p class="empty-message">No references match “{{ query }}”.</p>
-    {% else %}
-    <p class="empty-message">No references yet.</p>
-    {% endif %}
-{% endif %}
+                {% if query %}
+                <p class="empty-message">No references match “{{ query }}”.</p>
+                {% else %}
+                <p class="empty-message">No references yet.</p>
+                {% endif %}
+            {% endif %}
 
         </main>
     </div>

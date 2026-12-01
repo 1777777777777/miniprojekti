@@ -4,7 +4,7 @@ from flask import abort, jsonify, redirect, render_template, request, url_for
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from config import app, db
-from db_helper import reset_db, seed_db, setup_db
+from db_helper import reset_db, seed_db
 from repositories.folder_repository import (
     DEFAULT_FOLDER_NAME,
     create_folder,
@@ -58,12 +58,9 @@ SEARCHABLE_FIELDS = (
 )
 
 def reference_matches(reference, query):
-    # Toimii sekä sanakirjoille että SQLAlchemy Row -tuloksille.
-    data = reference if isinstance(reference, dict) else reference._mapping
-
     query = query.casefold()
     return any(
-        query in str(data.get(field, "") or "").casefold()
+        query in str(reference.get(field, "") or "").casefold()
         for field in SEARCHABLE_FIELDS
     )
 
