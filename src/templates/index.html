@@ -103,8 +103,13 @@
                         </svg>
                     </button>
                 </form>
-                <a class="add-reference"
-                   href="{{ url_for('new_reference', folder=active_folder.id) if active_folder else url_for('new_reference') }}">+ Add reference</a>
+                <div class="header-actions">
+                    {% if active_folder and not search_active %}
+                    <a class="export-bibtex" href="{{ url_for('download_folder_bibtex', folder_id=active_folder.id) }}">Create BibTeX file</a>
+                    {% endif %}
+                    <a class="add-reference"
+                       href="{{ url_for('new_reference', folder=active_folder.id) if active_folder else url_for('new_reference') }}">+ Add reference</a>
+                </div>
             </header>
 
             {% if error %}

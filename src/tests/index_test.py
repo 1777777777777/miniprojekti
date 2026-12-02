@@ -229,6 +229,44 @@ class TestIndexRoutes(IndexRouteTestCase):
         self.assertIn(b'value="Robert C. Martin"', response.data)
         self.assertIn(b'value="2008"', response.data)
 
+    def test_download_folder_bibtex(self):
+        self._seed_and_get_martin_id()
+        folder_id = db.session.execute(
+            text("SELECT id FROM folders WHERE name = 'Project folder'")
+        ).scalar()
+        other_folder = create_folder("Other folder")
+        create_reference(
+            "book",
+            {
+                "key": "OtherBook",
+                "author": "Other Author",
+                "title": "Other Title",
+                "year": 2020,
+                "publisher": "Other Publisher",
+            },
+            other_folder["id"],
+        )
+
+        response = self.client.get(f"/folders/{folder_id}/bibtex")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.mimetype, "application/x-bibtex")
+        self.assertIn(
+            "attachment; filename=\"Project folder.bib\"",
+            response.headers["Content-Disposition"],
+        )
+        bibtex = response.get_data(as_text=True)
+        self.assertIn("@book{Martin08,", bibtex)
+        self.assertIn("@book{Gamma94,", bibtex)
+        self.assertIn("@book{Fowler99,", bibtex)
+        self.assertIn("@book{Thomas19,", bibtex)
+        self.assertNotIn("OtherBook", bibtex)
+
+        folder_page = self.client.get(f"/?folder={folder_id}")
+        self.assertIn(b"Create BibTeX file", folder_page.data)
+        self.assertIn(b"+ Add reference", folder_page.data)
+        self.assertNotIn(b"data-bibtex-url", folder_page.data)
+
     def test_edit_reference_page_returns_404_for_nonexistent_reference(self):
         response = self.client.get("/references/book/999/edit")
         self.assertEqual(response.status_code, 404)

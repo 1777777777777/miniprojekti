@@ -1,6 +1,6 @@
 from os import getenv
 
-from flask import abort, jsonify, redirect, render_template, request, url_for
+from flask import Response, abort, jsonify, redirect, render_template, request, url_for
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from config import app, db
@@ -55,6 +55,43 @@ def _load_folder_view(selected_folder_id=None):
         else []
     )
     return folders, active_folder, references
+
+
+def _bibtex_escape(value):
+    replacements = {
+        "\\": r"\textbackslash{}",
+        "&": r"\&",
+        "%": r"\%",
+        "$": r"\$",
+        "#": r"\#",
+        "_": r"\_",
+        "{": r"\{",
+        "}": r"\}",
+        "~": r"\textasciitilde{}",
+        "^": r"\textasciicircum{}",
+    }
+    return "".join(replacements.get(character, character) for character in str(value))
+
+
+def _format_bibtex(reference):
+    fields = ["author", "title", "year"]
+    type_field = {
+        "book": "publisher",
+        "article": "journal",
+        "inproceedings": "booktitle",
+    }[reference["ref_type"]]
+    fields.append(type_field)
+    if reference.get("pages"):
+        fields.append("pages")
+
+    lines = [f"@{reference['ref_type']}{{{reference['key']},"]
+    lines.extend(
+        f"  {field} = {{{_bibtex_escape(reference[field])}}},"
+        for field in fields
+    )
+    lines[-1] = lines[-1].removesuffix(",")
+    lines.append("}")
+    return "\n".join(lines) + "\n"
 
 
 @app.get("/")
@@ -287,6 +324,24 @@ def edit_reference(ref_type, ref_id):
             filled=filled,
             folder=folder,
         ), 400
+
+
+@app.get("/folders/<int:folder_id>/bibtex")
+def download_folder_bibtex(folder_id):
+    folder = get_folder(folder_id)
+    if folder is None:
+        abort(404)
+
+    references = get_references(folder_id=folder_id)
+    bibtex = "\n".join(_format_bibtex(reference).rstrip() for reference in references)
+    if bibtex:
+        bibtex += "\n"
+
+    return Response(
+        bibtex,
+        mimetype="application/x-bibtex",
+        headers={"Content-Disposition": f'attachment; filename="{folder["name"]}.bib"'},
+    )
 
 
 @app.post("/references/<ref_type>/<int:ref_id>/delete")
