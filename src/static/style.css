@@ -183,13 +183,26 @@ body {
 }
 
 .add-reference {
-    justify-self: end;
     flex-shrink: 0;
     color: #dce0e6;
     text-decoration: none;
     white-space: nowrap;
 }
 
+.header-actions {
+    display: flex;
+    align-items: center;
+    justify-self: end;
+    gap: 12px;
+    white-space: nowrap;
+}
+
+.export-bibtex {
+    color: #a2a2a2;
+    text-decoration: none;
+}
+
+.export-bibtex:hover,
 .add-reference:hover {
     text-decoration: underline;
 }
