@@ -252,7 +252,7 @@ class TestIndexRoutes(IndexRouteTestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.mimetype, "application/x-bibtex")
         self.assertIn(
-            "attachment; filename=\"folder.bib\"",
+            "attachment; filename=\"Project folder.bib\"",
             response.headers["Content-Disposition"],
         )
         bibtex = response.get_data(as_text=True)
