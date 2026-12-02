@@ -340,7 +340,7 @@ def download_folder_bibtex(folder_id):
     return Response(
         bibtex,
         mimetype="application/x-bibtex",
-        headers={f"Content-Disposition": f'attachment; filename="{folder["name"]}.bib"'},
+        headers={"Content-Disposition": f'attachment; filename="{folder["name"]}.bib"'},
     )
 
 
