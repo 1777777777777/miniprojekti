@@ -4,6 +4,13 @@ from flask import abort, jsonify, redirect, render_template, request, url_for
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from config import app, db
+from crossref import (
+    CrossrefLookupError,
+    DOINotFoundError,
+    InvalidDOIError,
+    UnsupportedReferenceTypeError,
+    lookup_crossref_reference,
+)
 from db_helper import reset_db, seed_db
 from repositories.folder_repository import (
     create_folder,
@@ -18,6 +25,7 @@ from repositories.reference_repository import (
     create_reference,
     get_reference,
     get_references,
+    next_reference_key,
     remove_reference,
     update_reference,
 )
@@ -194,6 +202,46 @@ def new_reference():
             folders=folders,
             folder=folder,
         ), 400
+
+
+@app.post("/references/lookup-doi")
+def lookup_doi():
+    payload = request.get_json(silent=True)
+    validation_error = None
+    folder_id = None
+    if not isinstance(payload, dict):
+        validation_error = "Enter a valid DOI."
+    else:
+        folder_id = payload.get("folder_id")
+    if validation_error is None and folder_id is not None:
+        if (
+            isinstance(folder_id, bool)
+            or not isinstance(folder_id, int)
+            or get_folder(folder_id) is None
+        ):
+            validation_error = "Choose a valid project folder."
+    if validation_error:
+        return jsonify(error=validation_error), 400
+
+    try:
+        reference = lookup_crossref_reference(payload.get("doi"))
+    except InvalidDOIError:
+        return jsonify(error="Enter a valid DOI."), 400
+    except DOINotFoundError:
+        return jsonify(error="DOI was not found in Crossref."), 404
+    except UnsupportedReferenceTypeError:
+        return jsonify(error="Crossref returned an unsupported reference type."), 422
+    except CrossrefLookupError:
+        app.logger.exception("Crossref DOI lookup failed")
+        return jsonify(
+            error="Could not retrieve the DOI from Crossref. Please try again."
+        ), 502
+
+    reference["fields"]["key"] = next_reference_key(
+        reference["fields"]["key"],
+        folder_id,
+    )
+    return jsonify(reference)
 
 
 @app.route("/references/<ref_type>/<int:ref_id>/edit", methods=["GET", "POST"])

@@ -576,6 +576,27 @@ body:has(.resizer.dragging) {
     font: inherit;
 }
 
+.doi-search-button,
+.form-actions button {
+    padding: 7px 14px;
+    border: 1px solid #3d3d3d;
+    border-radius: 3px;
+    background: #252525;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.doi-search-button {
+    width: fit-content;
+    color: #e8ecf0;
+}
+
+.doi-search-button:disabled {
+    cursor: wait;
+    opacity: 0.7;
+}
+
 .reference-form fieldset {
     display: grid;
     gap: 6px;
@@ -637,14 +658,7 @@ body:has(.resizer.dragging) {
 }
 
 .form-actions button {
-    padding: 7px 14px;
-    border: 1px solid #3d3d3d;
-    border-radius: 3px;
-    background: #252525;
     color: #8c8c8c;
-    font: inherit;
-    font-weight: 600;
-    cursor: pointer;
     transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
 }
 

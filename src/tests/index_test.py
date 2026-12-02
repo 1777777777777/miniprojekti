@@ -1,5 +1,6 @@
 import os
 import unittest
+from unittest.mock import patch
 
 os.environ["DATABASE_URL"] = "sqlite:///:memory:"
 os.environ["SECRET_KEY"] = "test"
@@ -7,6 +8,11 @@ os.environ["SECRET_KEY"] = "test"
 from sqlalchemy import text  # pylint: disable=wrong-import-position
 
 from config import app, db  # pylint: disable=wrong-import-position
+from crossref import (  # pylint: disable=wrong-import-position
+    CrossrefLookupError,
+    DOINotFoundError,
+    InvalidDOIError,
+)
 from db_helper import reset_db, seed_db, setup_db  # pylint: disable=wrong-import-position
 from repositories.folder_repository import create_folder  # pylint: disable=wrong-import-position
 from repositories.reference_repository import create_reference  # pylint: disable=wrong-import-position
@@ -51,6 +57,7 @@ class TestIndexRoutes(IndexRouteTestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn(b'<label for="doi">DOI (optional)</label>', response.data)
         self.assertIn(b'<input id="doi" name="doi" type="text"', response.data)
+        self.assertIn(b'id="doi-search"', response.data)
 
     def test_create_reference_valid(self):
         response = self.client.post(
@@ -68,6 +75,105 @@ class TestIndexRoutes(IndexRouteTestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn(b"1 reference", response.data)
         self.assertIn(b"Knuth97", response.data)
+
+    def test_doi_lookup_returns_crossref_reference_fields(self):
+        reference = {
+            "reference_type": "article",
+            "fields": {
+                "key": "AdaLovelace1843",
+                "author": "Ada Lovelace",
+                "title": "Analytical Engines",
+                "year": "1843",
+                "journal": "Journal of Computing",
+                "pages": "12-20",
+            },
+        }
+        with patch("index.lookup_crossref_reference", return_value=reference):
+            response = self.client.post(
+                "/references/lookup-doi",
+                json={"doi": "10.1234/example"},
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json(), reference)
+
+    def test_doi_lookup_returns_not_found_error(self):
+        with patch(
+            "index.lookup_crossref_reference",
+            side_effect=DOINotFoundError,
+        ):
+            response = self.client.post(
+                "/references/lookup-doi",
+                json={"doi": "10.1234/missing"},
+            )
+
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(
+            response.get_json(),
+            {"error": "DOI was not found in Crossref."},
+        )
+
+    def test_doi_lookup_returns_invalid_doi_error(self):
+        with patch(
+            "index.lookup_crossref_reference",
+            side_effect=InvalidDOIError,
+        ):
+            response = self.client.post(
+                "/references/lookup-doi",
+                json={"doi": "invalid"},
+            )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.get_json(), {"error": "Enter a valid DOI."})
+
+    def test_doi_lookup_suggests_unique_key_in_selected_folder(self):
+        folder = create_folder("Citations")
+        create_reference(
+            "book",
+            {
+                "key": "AdaLovelace1843",
+                "author": "Ada Lovelace",
+                "title": "Notes",
+                "year": 1843,
+                "publisher": "Example",
+            },
+            folder["id"],
+        )
+        reference = {
+            "reference_type": "book",
+            "fields": {
+                "key": "AdaLovelace1843",
+                "author": "Ada Lovelace",
+                "title": "Notes",
+                "year": "1843",
+                "publisher": "Example",
+            },
+        }
+
+        with patch("index.lookup_crossref_reference", return_value=reference):
+            response = self.client.post(
+                "/references/lookup-doi",
+                json={"doi": "10.1234/example", "folder_id": folder["id"]},
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.get_json()["fields"]["key"],
+            "AdaLovelace1843_2",
+        )
+
+    def test_doi_lookup_returns_crossref_error(self):
+        with patch(
+            "index.lookup_crossref_reference",
+            side_effect=CrossrefLookupError,
+        ):
+            response = self.client.post(
+                "/references/lookup-doi",
+                json={"doi": "10.1234/example"},
+            )
+
+        self.assertEqual(response.status_code, 502)
+        self.assertIn("Crossref", response.get_json()["error"])
 
     def test_create_reference_missing_required_field(self):
         response = self.client.post(
