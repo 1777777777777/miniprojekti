@@ -29,6 +29,8 @@ Book references that are in database are also displayed
 
 User can add a new book reference
     Go To  http://${SERVER}/references/new
+    Get Text  label[for="doi"]  ==  DOI (optional)
+    Get Property  input[name="doi"]  value  ==  ${EMPTY}
     Fill Text  input[name="key"]  Knuth97
     Fill Text  input[name="author"]  Donald E. Knuth
     Fill Text  input[name="title"]  The Art of Computer Programming
@@ -39,6 +41,42 @@ User can add a new book reference
     Get Text  h1  ==  1 reference
     Get Text  body  *=  \\cite{Knuth97}
     Get Text  body  *=  The Art of Computer Programming
+
+
+DOI lookup fills the form and the user can edit before saving
+    Go To  http://${SERVER}/references/new
+    Mock DOI lookup responses
+    Fill Text  input[name="doi"]  10.1103/PhysRevLett.89.037901
+    Click  button#doi-search
+    Wait Until Keyword Succeeds  15 seconds  200 milliseconds  DOI status should be  Crossref data loaded. Review the fields before saving.
+    DOI lookup mock should be used once
+    Get Property  input[name="key"]  value  ==  CristinaBena2002
+    Get Property  input[name="author"]  value  ==  Cristina Bena and Smitha Vishveshwara and Leon Balents and Matthew P. A. Fisher
+    Get Property  input[name="title"]  value  ==  Quantum Entanglement in Carbon Nanotubes
+    Get Property  input[name="year"]  value  ==  2002
+    Get Property  input[name="journal"]  value  ==  Physical Review Letters
+    Get Property  input[name="pages"]  value  ==  ${EMPTY}
+    Fill Text  input[name="title"]  Edited title
+    Click  button[type="submit"]
+    Get Text  h1  ==  1 reference
+    Get Text  .reference h2  ==  Edited title
+    Get Text  .reference .citation-key  ==  \\cite{CristinaBena2002}
+
+
+Invalid DOI displays an error on the reference form
+    Go To  http://${SERVER}/references/new
+    Fill Text  input[name="doi"]  not-a-doi
+    Click  button#doi-search
+    Wait Until Keyword Succeeds  15 seconds  200 milliseconds  DOI status should be  Enter a valid DOI.
+
+
+DOI not found in Crossref displays an error on the reference form
+    Go To  http://${SERVER}/references/new
+    Mock DOI lookup responses
+    Fill Text  input[name="doi"]  10.1093/oso/9780198826400.001.0001
+    Click  button#doi-search
+    Wait Until Keyword Succeeds  15 seconds  200 milliseconds  DOI status should be  DOI was not found in Crossref.
+    DOI lookup mock should be used once
 
 
 User can add a new article reference
@@ -102,5 +140,46 @@ User can cancel deleting a reference
     Get Text  h1  ==  4 references
     Get Element Count  .reference  ==  4
     Get Text  body  *=  \\cite{Martin08}
+
+
+*** Keywords ***
+DOI status should be
+    [Arguments]  ${expected}
+    ${status}=  Get Text  css=#doi-status
+    Should Be Equal  ${status}  ${expected}
+
+DOI lookup mock should be used once
+    ${mocked_requests}=  Evaluate JavaScript    ${None}    () => window.__doiLookupMockCount
+    Should Be Equal As Integers  ${mocked_requests}  1
+
+Mock DOI lookup responses
+    Evaluate JavaScript    ${None}
+    ...    () => {
+    ...        const realFetch = window.fetch.bind(window);
+    ...        window.__doiLookupMockCount = 0;
+    ...        window.fetch = async (input, init) => {
+    ...            if (new URL(input, window.location.href).pathname !== "/references/lookup-doi") {
+    ...                return realFetch(input, init);
+    ...            }
+    ...            window.__doiLookupMockCount += 1;
+    ...            const doi = JSON.parse(init.body).doi;
+    ...            const found = doi === "10.1103/PhysRevLett.89.037901";
+    ...            const body = found ? {
+    ...                reference_type: "article",
+    ...                fields: {
+    ...                    key: "CristinaBena2002",
+    ...                    author: "Cristina Bena and Smitha Vishveshwara and Leon Balents and Matthew P. A. Fisher",
+    ...                    title: "Quantum Entanglement in Carbon Nanotubes",
+    ...                    year: "2002",
+    ...                    journal: "Physical Review Letters",
+    ...                    pages: ""
+    ...                }
+    ...            } : { error: "DOI was not found in Crossref." };
+    ...            return new Response(JSON.stringify(body), {
+    ...                status: found ? 200 : 404,
+    ...                headers: { "Content-Type": "application/json" }
+    ...            });
+    ...        };
+    ...    }
 
 
