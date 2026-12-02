@@ -20,66 +20,81 @@
             </select>
         </p>
         <form class="reference-form" id="reference-form" method="post" action="{{ url_for('new_reference') }}">
-<label for="doi">DOI (optional)</label>
-<input id="doi" name="doi" type="text" value="{{ filled.get('doi', '') }}">
+            <label for="doi">DOI (optional)</label>
+            <input id="doi" name="doi" type="text" value="{{ filled.get('doi', '') }}">
+            <button id="doi-search" class="doi-search-button" type="button">Search Crossref</button>
+            <p id="doi-status" class="form-status" role="status" aria-live="polite" hidden></p>
 
-    <label for="reference_type">Reference type</label>
-<select id="reference_type" name="reference_type">
-    <option value="book"{% if filled.get('reference_type', 'book') == 'book' %} selected{% endif %}>BOOK</option>
-    <option value="article"{% if filled.get('reference_type') == 'article' %} selected{% endif %}>ARTICLE</option>
-    <option value="inproceedings"{% if filled.get('reference_type') == 'inproceedings' %} selected{% endif %}>INPROCEEDINGS</option>
-</select>
+            <label for="reference_type">Reference type</label>
+            <select id="reference_type" name="reference_type">
+                <option value="book"{% if filled.get('reference_type', 'book') == 'book' %} selected{% endif %}>BOOK</option>
+                <option value="article"{% if filled.get('reference_type') == 'article' %} selected{% endif %}>ARTICLE</option>
+                <option value="inproceedings"{% if filled.get('reference_type') == 'inproceedings' %} selected{% endif %}>INPROCEEDINGS</option>
+            </select>
 
-<label for="key">Citation key</label>
-<input id="key" name="key" maxlength="100" value="{{ filled.get('key', '') }}" required>
+            <label for="key">Citation key</label>
+            <input id="key" name="key" maxlength="100" value="{{ filled.get('key', '') }}" required>
 
-<label for="author">Author</label>
-<input id="author" name="author" maxlength="500" value="{{ filled.get('author', '') }}" required>
+            <label for="author">Author</label>
+            <input id="author" name="author" maxlength="500" value="{{ filled.get('author', '') }}" required>
 
-<label for="title">Title</label>
-<input id="title" name="title" maxlength="500" value="{{ filled.get('title', '') }}" required>
+            <label for="title">Title</label>
+            <input id="title" name="title" maxlength="500" value="{{ filled.get('title', '') }}" required>
 
-<label for="year">Publication year</label>
-<input id="year" name="year" type="number" step="1" min="1"
-       value="{{ filled.get('year', '') }}" required>
+            <label for="year">Publication year</label>
+            <input id="year" name="year" type="number" step="1" min="1"
+                   value="{{ filled.get('year', '') }}" required>
 
-<fieldset id="book-fields">
-    <label for="publisher">Publisher</label>
-    <input id="publisher" name="publisher" maxlength="300"
-           value="{{ filled.get('publisher', '') }}" required>
-</fieldset>
+            <fieldset id="book-fields">
+                <label for="publisher">Publisher</label>
+                <input id="publisher" name="publisher" maxlength="300"
+                       value="{{ filled.get('publisher', '') }}" required>
+            </fieldset>
 
-<fieldset id="article-fields" hidden disabled>
-    <label for="journal">Journal name</label>
-    <input id="journal" name="journal" maxlength="300"
-           value="{{ filled.get('journal', '') }}" required>
-</fieldset>
+            <fieldset id="article-fields" hidden disabled>
+                <label for="journal">Journal name</label>
+                <input id="journal" name="journal" maxlength="300"
+                       value="{{ filled.get('journal', '') }}" required>
+            </fieldset>
 
-<fieldset id="inproceedings-fields" hidden disabled>
-    <label for="booktitle">Proceedings</label>
-    <input id="booktitle" name="booktitle" maxlength="300"
-           value="{{ filled.get('booktitle', '') }}" required>
-</fieldset>
+            <fieldset id="inproceedings-fields" hidden disabled>
+                <label for="booktitle">Proceedings</label>
+                <input id="booktitle" name="booktitle" maxlength="300"
+                       value="{{ filled.get('booktitle', '') }}" required>
+            </fieldset>
 
-<label for="pages">Pages (optional)</label>
-<input id="pages" name="pages" maxlength="50" value="{{ filled.get('pages', '') }}"
-       placeholder="42 or 42–48">
+            <label for="pages">Pages (optional)</label>
+            <input id="pages" name="pages" maxlength="50" value="{{ filled.get('pages', '') }}"
+                   placeholder="42 or 42–48">
 
-    <div class="form-actions">
-        <button type="submit">Save reference</button>
-        <a href="{{ url_for('index', folder=folder.id) if folder else url_for('index') }}">Cancel</a>
-    </div>
+            <div class="form-actions">
+                <button type="submit">Save reference</button>
+                <a href="{{ url_for('index', folder=folder.id) if folder else url_for('index') }}">Cancel</a>
+            </div>
 
-    {% if error %}
-    <p class="form-status">{{ error }}</p>
-    {% endif %}
-</form>
+            {% if error %}
+            <p class="form-status">{{ error }}</p>
+            {% endif %}
+        </form>
 
 <script>
     const typeSelect = document.getElementById("reference_type");
     const bookFields = document.getElementById("book-fields");
     const articleFields = document.getElementById("article-fields");
     const proceedingsFields = document.getElementById("inproceedings-fields");
+    const doiInput = document.getElementById("doi");
+    const doiSearchButton = document.getElementById("doi-search");
+    const doiStatus = document.getElementById("doi-status");
+    const referenceFieldNames = [
+        "key",
+        "author",
+        "title",
+        "year",
+        "publisher",
+        "journal",
+        "booktitle",
+        "pages",
+    ];
 
     function updateFields() {
         const isArticle = typeSelect.value === "article";
@@ -96,6 +111,58 @@
 
     typeSelect.addEventListener("change", updateFields);
     updateFields();
+
+    async function searchCrossref() {
+        if (doiSearchButton.disabled) {
+            return;
+        }
+
+        doiStatus.hidden = false;
+        doiStatus.textContent = "";
+        doiSearchButton.disabled = true;
+
+        try {
+            const response = await fetch("{{ url_for('lookup_doi') }}", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    doi: doiInput.value,
+                    folder_id: document.getElementById("folder_id").value
+                        ? Number(document.getElementById("folder_id").value)
+                        : null,
+                }),
+            });
+            const result = await response.json();
+            if (!response.ok) {
+                throw new Error(result.error || "Crossref lookup failed.");
+            }
+
+            for (const fieldName of referenceFieldNames) {
+                document.getElementById(fieldName).value = "";
+            }
+            typeSelect.value = result.reference_type;
+            updateFields();
+            for (const [fieldName, value] of Object.entries(result.fields)) {
+                const field = document.getElementById(fieldName);
+                if (field && referenceFieldNames.includes(fieldName)) {
+                    field.value = value;
+                }
+            }
+            doiStatus.textContent = "Crossref data loaded. Review the fields before saving.";
+        } catch (error) {
+            doiStatus.textContent = error.message || "Crossref lookup failed. Please try again.";
+        } finally {
+            doiSearchButton.disabled = false;
+        }
+    }
+
+    doiSearchButton.addEventListener("click", searchCrossref);
+    doiInput.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") {
+            event.preventDefault();
+            searchCrossref();
+        }
+    });
 </script>
 
     </main>

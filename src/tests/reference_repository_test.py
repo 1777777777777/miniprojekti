@@ -17,6 +17,7 @@ from repositories.reference_repository import (  # pylint: disable=wrong-import-
     create_reference,
     get_reference,
     get_references,
+    next_reference_key,
     remove_reference,
     update_reference,
 )
@@ -214,6 +215,35 @@ class TestReferenceRepository(unittest.TestCase):
             other_folder["id"],
         )
         self.assertEqual(get_reference("book", ref_id)["folder_id"], other_folder["id"])
+
+    def test_next_reference_key_adds_suffix_within_selected_folder(self):
+        default_folder = get_or_create_default_folder()
+        self.assertEqual(
+            next_reference_key("Martin08", default_folder["id"]),
+            "Martin08_2",
+        )
+
+        create_reference(
+            "book",
+            {
+                "key": "Martin08_2",
+                "title": "Another book",
+                "author": "Another author",
+                "year": 2020,
+                "publisher": "Publisher",
+            },
+            default_folder["id"],
+        )
+        self.assertEqual(
+            next_reference_key("Martin08", default_folder["id"]),
+            "Martin08_3",
+        )
+
+        other_folder = create_folder("Seminar")
+        self.assertEqual(
+            next_reference_key("Martin08", other_folder["id"]),
+            "Martin08",
+        )
 
     def test_duplicate_key_rejected_within_same_folder(self):
         default_folder = get_or_create_default_folder()

@@ -1,6 +1,7 @@
 from sqlalchemy import text
 
 from config import db
+from util import MAX_FIELD_LENGTHS
 
 REFERENCE_TYPES = ("book", "article", "inproceedings")
 
@@ -19,6 +20,30 @@ def get_references(folder_id=None):
 
     rows = db.session.execute(sql, {"folder_id": folder_id}).mappings()
     return [dict(row) for row in rows]
+
+
+def next_reference_key(base_key, folder_id):
+    max_length = MAX_FIELD_LENGTHS["key"]
+    base = base_key[:max_length] or "Reference"
+    if folder_id is None:
+        return base
+
+    existing_keys = set(
+        db.session.execute(
+            text("SELECT key FROM reference_items WHERE folder_id = :folder_id"),
+            {"folder_id": folder_id},
+        ).scalars()
+    )
+    if base not in existing_keys:
+        return base
+
+    suffix_number = 2
+    while True:
+        suffix = f"_{suffix_number}"
+        candidate = f"{base[:max_length - len(suffix)]}{suffix}"
+        if candidate not in existing_keys:
+            return candidate
+        suffix_number += 1
 
 
 def create_reference(ref_type, data, folder_id):
