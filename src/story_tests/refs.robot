@@ -1,5 +1,6 @@
 *** Settings ***
 Resource  resource.robot
+Library   OperatingSystem
 Suite Setup      Open And Configure Browser
 Suite Teardown   Close Browser
 Test Setup       Reset References
@@ -140,6 +141,54 @@ User can cancel deleting a reference
     Get Text  h1  ==  4 references
     Get Element Count  .reference  ==  4
     Get Text  body  *=  \\cite{Martin08}
+
+
+User can search references across folders and filter by type
+    Go To  http://${SERVER}/seed_db
+    Go To  ${HOME_URL}
+    Click  css=#new-folder
+    Fill Text  css=#new-folder-form .folder-input  Seminar
+    Press Keys  css=#new-folder-form .folder-input  Enter
+    Click  .add-reference
+    Select Options By  select[name="reference_type"]  value  article
+    Fill Text  input[name="key"]  Dijkstra68
+    Fill Text  input[name="author"]  Edsger W. Dijkstra
+    Fill Text  input[name="title"]  Go To Statement Considered Harmful
+    Fill Text  input[name="year"]  1968
+    Fill Text  input[name="journal"]  Communications of the ACM
+    Fill Text  input[name="pages"]  147-148
+    Click  button[type="submit"]
+    Fill Text  input#reference-query  Fowler
+    Click  button.search-submit
+    Get Text  .active-folder-name  ==  All folders
+    Get Text  h1  ==  1 result
+    Get Text  body  *=  \\cite{Fowler99}
+    Get Text  .reference-folder  ==  📁 Project folder
+    Fill Text  input#reference-query  ${EMPTY}
+    Select Options By  select#reference-type-filter  value  article
+    Click  button.search-submit
+    Get Text  h1  ==  1 result
+    Get Text  body  *=  \\cite{Dijkstra68}
+    Get Text  .reference-folder  ==  📁 Seminar
+    Fill Text  input#reference-query  nonexistentterm
+    Select Options By  select#reference-type-filter  value  all
+    Click  button.search-submit
+    Get Text  h1  ==  0 results
+    Get Text  body  *=  No references match the current search and filters.
+
+
+User can download a BibTeX file for the active folder
+    Go To  http://${SERVER}/seed_db
+    Go To  ${HOME_URL}
+    Get Text  a.export-bibtex  ==  Create BibTeX file
+    ${dl_promise}=  Promise To Wait For Download
+    Click  a.export-bibtex
+    ${download}=  Wait For  ${dl_promise}
+    Should Be Equal  ${download}[suggestedFilename]  Project folder.bib
+    ${content}=  Get File  ${download}[saveAs]
+    Should Contain  ${content}  @book{Martin08,
+    Should Contain  ${content}  title = {Clean Code: A Handbook of Agile Software Craftsmanship}
+    Should Contain  ${content}  @book{Fowler99,
 
 
 *** Keywords ***
