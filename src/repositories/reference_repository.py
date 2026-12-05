@@ -1,4 +1,4 @@
-from sqlalchemy import text
+from sqlalchemy import bindparam, text
 
 from config import db
 from util import MAX_FIELD_LENGTHS
@@ -22,18 +22,33 @@ def get_references(folder_id=None):
     return [dict(row) for row in rows]
 
 
-def next_reference_key(base_key, folder_id):
+def get_references_by_ids(ref_ids):
+    unique_ids = list(dict.fromkeys(ref_ids))
+    if not unique_ids:
+        return []
+
+    sql = text("""
+        SELECT
+            r.*,
+            f.name AS folder_name
+        FROM reference_items AS r
+        JOIN folders AS f ON f.id = r.folder_id
+        WHERE r.id IN :ids
+        ORDER BY r.id
+    """).bindparams(bindparam("ids", expanding=True))
+
+    rows = db.session.execute(sql, {"ids": unique_ids}).mappings()
+    return [dict(row) for row in rows]
+
+
+def _folder_keys(folder_id):
+    sql = text("SELECT key FROM reference_items WHERE folder_id = :folder_id")
+    return set(db.session.execute(sql, {"folder_id": folder_id}).scalars())
+
+
+def _disambiguate_key(base_key, existing_keys):
     max_length = MAX_FIELD_LENGTHS["key"]
     base = base_key[:max_length] or "Reference"
-    if folder_id is None:
-        return base
-
-    existing_keys = set(
-        db.session.execute(
-            text("SELECT key FROM reference_items WHERE folder_id = :folder_id"),
-            {"folder_id": folder_id},
-        ).scalars()
-    )
     if base not in existing_keys:
         return base
 
@@ -44,6 +59,38 @@ def next_reference_key(base_key, folder_id):
         if candidate not in existing_keys:
             return candidate
         suffix_number += 1
+
+
+def next_reference_key(base_key, folder_id):
+    if folder_id is None:
+        return base_key[:MAX_FIELD_LENGTHS["key"]] or "Reference"
+
+    return _disambiguate_key(base_key, _folder_keys(folder_id))
+
+
+def move_references(ref_ids, target_folder_id):
+    references = get_references_by_ids(ref_ids)
+    to_move = [ref for ref in references if ref["folder_id"] != target_folder_id]
+    if not to_move:
+        return 0
+
+    existing_keys = _folder_keys(target_folder_id)
+    update_sql = text("""
+        UPDATE reference_items
+        SET folder_id = :folder_id, key = :key
+        WHERE id = :id
+    """)
+    # update existing_keys as we go, so that two refs in same selection don't get the same key
+    for ref in to_move:
+        new_key = _disambiguate_key(ref["key"], existing_keys)
+        existing_keys.add(new_key)
+        db.session.execute(
+            update_sql,
+            {"folder_id": target_folder_id, "key": new_key, "id": ref["id"]},
+        )
+
+    db.session.commit()
+    return len(to_move)
 
 
 def create_reference(ref_type, data, folder_id):

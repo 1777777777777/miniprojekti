@@ -17,6 +17,8 @@ from repositories.reference_repository import (  # pylint: disable=wrong-import-
     create_reference,
     get_reference,
     get_references,
+    get_references_by_ids,
+    move_references,
     next_reference_key,
     remove_reference,
     update_reference,
@@ -260,3 +262,72 @@ class TestReferenceRepository(unittest.TestCase):
                 default_folder["id"],
             )
         db.session.rollback()
+
+    def test_get_references_by_ids_returns_matching_references(self):
+        martin_id = self._get_id_by_key("Martin08")
+        gamma_id = self._get_id_by_key("Gamma94")
+
+        refs = get_references_by_ids([gamma_id, martin_id, martin_id, 9999])
+
+        self.assertEqual([ref["key"] for ref in refs], ["Martin08", "Gamma94"])
+
+    def test_get_references_by_ids_empty_list_returns_empty(self):
+        self.assertEqual(get_references_by_ids([]), [])
+
+    def test_move_references_moves_multiple_references_to_target_folder(self):
+        target_folder = create_folder("Target")
+        martin_id = self._get_id_by_key("Martin08")
+        gamma_id = self._get_id_by_key("Gamma94")
+
+        moved = move_references([martin_id, gamma_id], target_folder["id"])
+
+        self.assertEqual(moved, 2)
+        target_refs = get_references(folder_id=target_folder["id"])
+        self.assertEqual([ref["key"] for ref in target_refs], ["Martin08", "Gamma94"])
+        self.assertEqual(get_reference("book", martin_id)["folder_id"], target_folder["id"])
+
+    def test_move_references_disambiguates_colliding_keys(self):
+        target_folder = create_folder("Target")
+        other_folder = create_folder("Other")
+        create_reference(
+            "book",
+            {
+                "key": "Martin08",
+                "title": "Existing",
+                "author": "Author",
+                "year": 2020,
+                "publisher": "Pub",
+            },
+            target_folder["id"],
+        )
+        other_martin_id = create_reference(
+            "book",
+            {
+                "key": "Martin08",
+                "title": "From Other",
+                "author": "Author",
+                "year": 2021,
+                "publisher": "Pub",
+            },
+            other_folder["id"],
+        )
+        default_martin_id = self._get_id_by_key("Martin08")
+
+        moved = move_references([default_martin_id, other_martin_id], target_folder["id"])
+
+        self.assertEqual(moved, 2)
+        self.assertEqual(get_reference("book", default_martin_id)["key"], "Martin08_2")
+        self.assertEqual(get_reference("book", other_martin_id)["key"], "Martin08_3")
+
+    def test_move_references_skips_references_already_in_target_folder(self):
+        default_folder = get_or_create_default_folder()
+        martin_id = self._get_id_by_key("Martin08")
+
+        moved = move_references([martin_id], default_folder["id"])
+
+        self.assertEqual(moved, 0)
+        self.assertEqual(get_reference("book", martin_id)["key"], "Martin08")
+
+    def test_move_references_empty_list_returns_zero(self):
+        target_folder = create_folder("Target")
+        self.assertEqual(move_references([], target_folder["id"]), 0)

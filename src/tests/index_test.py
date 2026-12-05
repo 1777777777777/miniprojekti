@@ -816,3 +816,57 @@ class TestSearchRoutes(IndexRouteTestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn(b"BookTest", response.data)
         self.assertIn(b"ArticleTest", response.data)
+
+    def test_move_references_json_moves_and_disambiguates(self):
+        source = create_folder("Source")
+        target = create_folder("Target")
+        ref_a = self._add_book(source["id"], "SharedKey", "Author A", "Book A", 2020)
+        ref_b = self._add_book(source["id"], "UniqueKey", "Author B", "Book B", 2021)
+        self._add_book(target["id"], "SharedKey", "Existing", "Existing Book", 2019)
+
+        response = self.client.post(
+            "/references/move",
+            json={"reference_ids": [ref_a, ref_b], "target_folder_id": target["id"]},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.get_json(),
+            {"moved": 2, "target_folder_id": target["id"]},
+        )
+        target_page = self.client.get(f"/?folder={target['id']}")
+        self.assertIn(b"SharedKey_2", target_page.data)
+        self.assertIn(b"UniqueKey", target_page.data)
+        source_page = self.client.get(f"/?folder={source['id']}")
+        self.assertIn(b"0 references", source_page.data)
+
+    def test_move_references_returns_400_for_invalid_payload(self):
+        folder = create_folder("Target")
+
+        res_empty = self.client.post(
+            "/references/move",
+            json={"reference_ids": [], "target_folder_id": folder["id"]},
+        )
+        res_bad_folder = self.client.post(
+            "/references/move",
+            json={"reference_ids": [1], "target_folder_id": "invalid"},
+        )
+
+        self.assertEqual(res_empty.status_code, 400)
+        self.assertEqual(res_bad_folder.status_code, 400)
+
+    def test_move_references_returns_404_for_missing_folder_or_refs(self):
+        folder = create_folder("Target")
+        ref_id = self._add_book(folder["id"], "Ref1", "Author", "Book", 2022)
+
+        res_missing_folder = self.client.post(
+            "/references/move",
+            json={"reference_ids": [ref_id], "target_folder_id": 99999},
+        )
+        res_missing_refs = self.client.post(
+            "/references/move",
+            json={"reference_ids": [99999], "target_folder_id": folder["id"]},
+        )
+
+        self.assertEqual(res_missing_folder.status_code, 404)
+        self.assertEqual(res_missing_refs.status_code, 404)

@@ -25,6 +25,8 @@ from repositories.reference_repository import (
     create_reference,
     get_reference,
     get_references,
+    get_references_by_ids,
+    move_references,
     next_reference_key,
     remove_reference,
     update_reference,
@@ -342,6 +344,32 @@ def download_folder_bibtex(folder_id):
         mimetype="application/x-bibtex",
         headers={"Content-Disposition": f'attachment; filename="{folder["name"]}.bib"'},
     )
+
+
+@app.post("/references/move")
+def move_references_route():
+    payload = request.get_json(silent=True)
+    raw_ids = payload.get("reference_ids") if isinstance(payload, dict) else None
+    target_folder_id = payload.get("target_folder_id") if isinstance(payload, dict) else None
+
+    valid_ids = isinstance(raw_ids, list) and raw_ids and all(isinstance(i, int) for i in raw_ids)
+    if not valid_ids or not isinstance(target_folder_id, int):
+        return jsonify(error="Select at least one reference and a target folder."), 400
+
+    if get_folder(target_folder_id) is None:
+        return jsonify(error="Target folder was not found."), 404
+
+    if not get_references_by_ids(raw_ids):
+        return jsonify(error="References were not found."), 404
+
+    try:
+        moved = move_references(raw_ids, target_folder_id)
+    except SQLAlchemyError:
+        app.logger.exception("Could not move references to folder %s", target_folder_id)
+        db.session.rollback()
+        return jsonify(error="Could not move references. Please try again."), 500
+
+    return jsonify(moved=moved, target_folder_id=target_folder_id)
 
 
 @app.post("/references/<ref_type>/<int:ref_id>/delete")
