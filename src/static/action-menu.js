@@ -19,6 +19,13 @@ menuEl.innerHTML = `
         </form>
         <button type="button" role="menuitem" class="confirm-cancel" id="action-confirm-cancel">Cancel</button>
     </div>
+    <div class="action-move" id="action-move" hidden>
+        <div class="action-confirm-header" id="action-move-header"></div>
+        <div class="action-menu-sep" role="separator"></div>
+        <div class="action-move-list" id="action-move-list"></div>
+        <div class="action-move-error" id="action-move-error" hidden></div>
+        <button type="button" role="menuitem" class="confirm-cancel" id="action-move-cancel">Cancel</button>
+    </div>
 `;
 document.body.append(menuEl);
 
@@ -27,6 +34,11 @@ const confirmEl = document.getElementById('action-confirm');
 const confirmTextEl = document.getElementById('action-confirm-text');
 const confirmFormEl = document.getElementById('action-confirm-form');
 const confirmCancelEl = document.getElementById('action-confirm-cancel');
+const moveEl = document.getElementById('action-move');
+const moveHeaderEl = document.getElementById('action-move-header');
+const moveListEl = document.getElementById('action-move-list');
+const moveErrorEl = document.getElementById('action-move-error');
+const moveCancelEl = document.getElementById('action-move-cancel');
 
 let activeTrigger = null;
 
@@ -45,8 +57,12 @@ function positionMenu(triggerEl) {
 function closeMenu() {
     if (menuEl.hidden) return;
     menuEl.hidden = true;
+    menuEl.classList.remove('is-move');
     menuItemsEl.hidden = false;
     confirmEl.hidden = true;
+    moveEl.hidden = true;
+    moveErrorEl.hidden = true;
+    moveErrorEl.textContent = '';
     if (activeTrigger) {
         activeTrigger.setAttribute('aria-expanded', 'false');
         activeTrigger = null;
@@ -82,10 +98,113 @@ function showConfirm(item, viaKeyboard = false) {
     renderConfirmHeader(item);
     confirmFormEl.action = item.deleteAction;
     menuItemsEl.hidden = true;
+    moveEl.hidden = true;
     confirmEl.hidden = false;
     if (activeTrigger) positionMenu(activeTrigger);
     if (viaKeyboard) {
         confirmCancelEl.focus();
+    } else {
+        menuEl.focus();
+    }
+}
+
+function getMoveFolders(excludeFolderId = null) {
+    return [...document.querySelectorAll('#folder-list .folder-row[data-folder-id]')]
+        .map((row) => ({
+            id: Number(row.dataset.folderId),
+            name: row.dataset.folderName || '',
+            count: Number(row.dataset.folderCount || 0),
+        }))
+        .filter((folder) => folder.id !== excludeFolderId);
+}
+
+function getTargetReferenceIds(refId) {
+    const selectedIds = window.ReferenceSelection?.getSelectedIds?.() || [];
+    return selectedIds.includes(refId) ? selectedIds : [refId];
+}
+
+async function moveReferencesToFolder(refIds, targetFolderId) {
+    moveErrorEl.hidden = true;
+    moveErrorEl.textContent = '';
+
+    const buttons = [...moveListEl.querySelectorAll('button')];
+    buttons.forEach((btn) => { btn.disabled = true; });
+
+    try {
+        const res = await fetch('/references/move', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                reference_ids: refIds,
+                target_folder_id: targetFolderId,
+            }),
+        });
+        if (res.ok) {
+            closeMenu();
+            window.location.reload();
+            return;
+        }
+        const data = await res.json().catch(() => ({}));
+        moveErrorEl.textContent = data.error || 'Could not move reference.';
+    } catch {
+        moveErrorEl.textContent = 'Could not move reference.';
+    }
+    buttons.forEach((btn) => { btn.disabled = false; });
+    moveErrorEl.hidden = false;
+    if (activeTrigger) positionMenu(activeTrigger);
+}
+
+function showMovePicker(item, viaKeyboard = false) {
+    moveHeaderEl.replaceChildren();
+    const title = document.createElement('div');
+    title.className = 'action-confirm-title';
+    const strong = document.createElement('strong');
+    strong.textContent = item.refIds.length > 1
+        ? `${item.refIds.length} references`
+        : (item.moveTarget || 'reference');
+    title.append('Move ', strong, ' to');
+    moveHeaderEl.append(title);
+
+    moveListEl.replaceChildren();
+    moveErrorEl.hidden = true;
+    moveErrorEl.textContent = '';
+
+    item.folders.forEach((folder) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'action-move-folder';
+        btn.setAttribute('role', 'menuitem');
+        btn.dataset.moveFolderId = folder.id;
+        btn.title = folder.name;
+
+        const icon = document.createElement('span');
+        icon.setAttribute('aria-hidden', 'true');
+        icon.textContent = '📁';
+
+        const name = document.createElement('span');
+        name.className = 'action-move-folder-name';
+        name.textContent = folder.name;
+
+        const count = document.createElement('span');
+        count.className = 'action-move-folder-count';
+        count.textContent = `(${folder.count})`;
+
+        btn.append(icon, name, count);
+        btn.addEventListener('click', () => moveReferencesToFolder(item.refIds, folder.id));
+        moveListEl.append(btn);
+    });
+
+    menuEl.classList.add('is-move');
+    menuItemsEl.hidden = true;
+    confirmEl.hidden = true;
+    moveEl.hidden = false;
+    if (activeTrigger) positionMenu(activeTrigger);
+
+    const firstFolder = moveListEl.querySelector('[role="menuitem"]:not(:disabled)');
+    if (viaKeyboard && firstFolder) {
+        firstFolder.focus();
+    } else if (viaKeyboard) {
+        moveCancelEl.focus();
     } else {
         menuEl.focus();
     }
@@ -114,11 +233,19 @@ function openMenu(triggerEl, items, viaKeyboard = false) {
         el.setAttribute('role', 'menuitem');
         if (item.action) el.dataset.menuAction = item.action;
         if (item.danger) el.className = 'danger';
+        if (item.disabled) {
+            el.disabled = true;
+            if (item.title) el.title = item.title;
+        }
         el.textContent = item.label;
 
         if (item.deleteAction) {
             el.addEventListener('click', (e) => {
                 showConfirm(item, e.detail === 0);
+            });
+        } else if (item.moveRef) {
+            el.addEventListener('click', (e) => {
+                showMovePicker(item, e.detail === 0);
             });
         } else if (item.onSelect) {
             el.addEventListener('click', () => {
@@ -132,6 +259,7 @@ function openMenu(triggerEl, items, viaKeyboard = false) {
 
     menuItemsEl.hidden = false;
     confirmEl.hidden = true;
+    moveEl.hidden = true;
     menuEl.hidden = false;
     positionMenu(triggerEl);
 
@@ -160,8 +288,8 @@ menuEl.addEventListener('keydown', (e) => {
         return;
     }
 
-    const activeScope = confirmEl.hidden ? menuItemsEl : confirmEl;
-    const items = [...activeScope.querySelectorAll('[role="menuitem"]')];
+    const activeScope = [confirmEl, moveEl, menuItemsEl].find((el) => !el.hidden);
+    const items = [...activeScope.querySelectorAll('[role="menuitem"]:not(:disabled)')];
     if (!items.length) return;
 
     const idx = items.indexOf(document.activeElement);
@@ -175,6 +303,7 @@ menuEl.addEventListener('keydown', (e) => {
 });
 
 confirmCancelEl.addEventListener('click', closeMenu);
+moveCancelEl.addEventListener('click', closeMenu);
 
 document.addEventListener('click', (e) => {
     const triggerEl = e.target.closest('.more-button[data-edit-url], .more-button[data-delete-url]');
@@ -186,6 +315,24 @@ document.addEventListener('click', (e) => {
             label: 'Edit',
             action: 'edit',
             href: triggerEl.dataset.editUrl,
+        });
+    }
+    if (triggerEl.dataset.refId) {
+        const refId = Number(triggerEl.dataset.refId);
+        const currentFolderId = triggerEl.dataset.refFolderId
+            ? Number(triggerEl.dataset.refFolderId)
+            : null;
+        const refIds = getTargetReferenceIds(refId);
+        const folders = getMoveFolders(refIds.length === 1 ? currentFolderId : null);
+        items.push({
+            label: 'Move to…',
+            action: 'move',
+            moveRef: true,
+            refIds,
+            folders,
+            moveTarget: triggerEl.dataset.confirmTarget || '',
+            disabled: folders.length === 0,
+            title: folders.length === 0 ? 'Create another folder to move references' : '',
         });
     }
     if (triggerEl.dataset.deleteUrl) {
@@ -208,7 +355,10 @@ document.addEventListener('pointerdown', (e) => {
 });
 
 window.addEventListener('resize', closeMenu);
-window.addEventListener('scroll', closeMenu, true);
+window.addEventListener('scroll', (e) => {
+    if (menuEl.contains(e.target)) return;
+    closeMenu();
+}, true);
 
 window.ActionMenu = {
     open: openMenu,

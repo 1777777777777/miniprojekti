@@ -154,7 +154,9 @@
                title='Reference actions',
                edit_url=url_for('edit_reference', ref_type=reference.ref_type, ref_id=reference.id),
                delete_url=url_for('delete_reference', ref_type=reference.ref_type, ref_id=reference.id),
-               confirm_target=reference.key
+               confirm_target=reference.key,
+               ref_id=reference.id,
+               ref_folder_id=reference.folder_id
            ) }}
        </li>
        {% endfor %}

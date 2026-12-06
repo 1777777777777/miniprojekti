@@ -1,6 +1,8 @@
-{% macro more_button(label, title='Actions', edit_url=none, delete_url=none, confirm_target=none, confirm_text=none, folder_id=none) -%}
+{% macro more_button(label, title='Actions', edit_url=none, delete_url=none, confirm_target=none, confirm_text=none, folder_id=none, ref_id=none, ref_folder_id=none) -%}
 <button type="button" class="more-button"
         {% if folder_id is not none %}data-folder-menu="{{ folder_id }}"{% endif %}
+        {% if ref_id is not none %}data-ref-id="{{ ref_id }}"{% endif %}
+        {% if ref_folder_id is not none %}data-ref-folder-id="{{ ref_folder_id }}"{% endif %}
         {% if edit_url %}data-edit-url="{{ edit_url }}"{% endif %}
         {% if delete_url %}data-delete-url="{{ delete_url }}"{% endif %}
         {% if confirm_target %}data-confirm-target="{{ confirm_target }}"{% endif %}

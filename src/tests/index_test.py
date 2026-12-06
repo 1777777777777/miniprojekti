@@ -870,3 +870,13 @@ class TestSearchRoutes(IndexRouteTestCase):
 
         self.assertEqual(res_missing_folder.status_code, 404)
         self.assertEqual(res_missing_refs.status_code, 404)
+
+    def test_index_renders_move_menu_attributes_on_reference_actions(self):
+        folder = create_folder("Thesis")
+        ref_id = self._add_book(folder["id"], "Ref1", "Author", "Book", 2022)
+
+        response = self.client.get(f"/?folder={folder['id']}")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(f'data-ref-id="{ref_id}"'.encode(), response.data)
+        self.assertIn(f'data-ref-folder-id="{folder["id"]}"'.encode(), response.data)
