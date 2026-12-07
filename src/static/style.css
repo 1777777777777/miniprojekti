@@ -36,6 +36,7 @@ body {
 .references-panel {
     flex: 1;
     min-width: 0;
+    container-type: inline-size;
 }
 
 .folder-header,
@@ -98,6 +99,8 @@ body {
     align-items: center;
     gap: 6px;
     min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
     justify-self: start;
 }
 
@@ -145,6 +148,29 @@ body {
 .reference-search input[type="search"]::placeholder {
     color: #6f6f6f;
     opacity: 1;
+}
+
+.reference-search select {
+    flex-shrink: 0;
+    height: 100%;
+    padding: 0 4px 0 6px;
+    border: 0;
+    border-left: 1px solid #353535;
+    background: transparent;
+    color: #b5bbc4;
+    font: 11px/1.2 "Segoe UI", system-ui, sans-serif;
+    cursor: pointer;
+    outline: 0;
+}
+
+.reference-search select:hover,
+.reference-search select:focus-visible {
+    color: #e8ecf0;
+}
+
+.reference-search select option {
+    background: #252525;
+    color: #e8ecf0;
 }
 
 .search-submit {
@@ -205,6 +231,29 @@ body {
 .export-bibtex:hover,
 .add-reference:hover {
     text-decoration: underline;
+}
+
+@container (max-width: 700px) {
+    .references-header {
+        grid-template-columns: minmax(0, 1fr) minmax(160px, 240px) auto;
+    }
+}
+
+@container (max-width: 540px) {
+    .references-header {
+        grid-template-columns: minmax(0, 1fr) auto;
+        row-gap: 5px;
+        padding: 5px 8px;
+    }
+
+    .reference-search {
+        grid-column: 1 / -1;
+        order: 3;
+    }
+
+    .header-actions {
+        gap: 10px;
+    }
 }
 
 .folder-list,
@@ -424,13 +473,72 @@ body:has(.resizer.dragging) {
 
 .reference {
     position: relative;
-    padding: 4px 6px;
+    padding: 4px 6px 4px 7px;
     border-radius: 3px;
 }
 
 .reference:hover,
 .reference:has(.more-button[aria-expanded="true"]) {
     background: #252525;
+}
+
+.reference.selected {
+    background: #1f2730;
+}
+
+.reference.selected:hover,
+.reference.selected:has(.more-button[aria-expanded="true"]) {
+    background: #242e39;
+}
+
+.reference.selected .more-button {
+    color: #9cb3c9;
+}
+
+.reference.selected .more-button:hover,
+.reference.selected .more-button:focus-visible,
+.reference.selected .more-button[aria-expanded="true"] {
+    background: #2c4257;
+    color: #fff;
+}
+
+.reference-select {
+    position: absolute;
+    left: -2px;
+    top: 0;
+    bottom: 0;
+    width: 7px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+}
+
+.reference-select::before {
+    content: "";
+    position: absolute;
+    left: 2px;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    border-radius: 3px 0 0 3px;
+    background: #3b4958;
+    opacity: 0;
+    transition: opacity 80ms ease;
+}
+
+.reference-select:hover::before,
+.reference-select:focus-visible::before {
+    opacity: 1;
+}
+
+.reference.selected .reference-select::before {
+    opacity: 1;
+    background: #4680b8;
+}
+
+.reference-select:focus-visible {
+    outline: 0;
 }
 
 .reference .more-button {

@@ -29,6 +29,7 @@ from repositories.reference_repository import (
     move_references,
     next_reference_key,
     remove_reference,
+    remove_references,
     update_reference,
 )
 from util import (
@@ -370,6 +371,32 @@ def move_references_route():
         return jsonify(error="Could not move references. Please try again."), 500
 
     return jsonify(moved=moved, target_folder_id=target_folder_id)
+
+
+@app.post("/references/delete")
+def delete_references_route():
+    payload = request.get_json(silent=True)
+    raw_ids = payload.get("reference_ids") if isinstance(payload, dict) else None
+
+    valid_ids = (
+        isinstance(raw_ids, list)
+        and bool(raw_ids)
+        and all(isinstance(i, int) and not isinstance(i, bool) for i in raw_ids)
+    )
+    if not valid_ids:
+        return jsonify(error="Select at least one reference to delete."), 400
+
+    if not get_references_by_ids(raw_ids):
+        return jsonify(error="References were not found."), 404
+
+    try:
+        deleted = remove_references(raw_ids)
+    except SQLAlchemyError:
+        app.logger.exception("Could not delete references %s", raw_ids)
+        db.session.rollback()
+        return jsonify(error="Could not delete references. Please try again."), 500
+
+    return jsonify(deleted=deleted)
 
 
 @app.post("/references/<ref_type>/<int:ref_id>/delete")

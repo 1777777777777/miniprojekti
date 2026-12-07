@@ -17,6 +17,7 @@ menuEl.innerHTML = `
         <form method="post" id="action-confirm-form">
             <button type="submit" role="menuitem" class="danger">Confirm delete</button>
         </form>
+        <div class="action-move-error" id="action-confirm-error" hidden></div>
         <button type="button" role="menuitem" class="confirm-cancel" id="action-confirm-cancel">Cancel</button>
     </div>
     <div class="action-move" id="action-move" hidden>
@@ -33,6 +34,7 @@ const menuItemsEl = document.getElementById('action-menu-items');
 const confirmEl = document.getElementById('action-confirm');
 const confirmTextEl = document.getElementById('action-confirm-text');
 const confirmFormEl = document.getElementById('action-confirm-form');
+const confirmErrorEl = document.getElementById('action-confirm-error');
 const confirmCancelEl = document.getElementById('action-confirm-cancel');
 const moveEl = document.getElementById('action-move');
 const moveHeaderEl = document.getElementById('action-move-header');
@@ -41,6 +43,7 @@ const moveErrorEl = document.getElementById('action-move-error');
 const moveCancelEl = document.getElementById('action-move-cancel');
 
 let activeTrigger = null;
+let pendingDeleteRefIds = null;
 
 function positionMenu(triggerEl) {
     const r = triggerEl.getBoundingClientRect();
@@ -50,8 +53,8 @@ function positionMenu(triggerEl) {
     const top = spaceBelow < menuRect.height + 8 && r.top > menuRect.height + 8
         ? r.top - menuRect.height - 4
         : Math.max(6, Math.min(r.bottom + 4, window.innerHeight - menuRect.height - 6));
-    menuEl.style.left = `${left}px`;
-    menuEl.style.top = `${top}px`;
+    menuEl.style.left = `${Math.round(left)}px`;
+    menuEl.style.top = `${Math.round(top)}px`;
 }
 
 function closeMenu() {
@@ -60,6 +63,9 @@ function closeMenu() {
     menuEl.classList.remove('is-move');
     menuItemsEl.hidden = false;
     confirmEl.hidden = true;
+    confirmErrorEl.hidden = true;
+    confirmErrorEl.textContent = '';
+    pendingDeleteRefIds = null;
     moveEl.hidden = true;
     moveErrorEl.hidden = true;
     moveErrorEl.textContent = '';
@@ -96,7 +102,10 @@ function renderConfirmHeader(item) {
 
 function showConfirm(item, viaKeyboard = false) {
     renderConfirmHeader(item);
-    confirmFormEl.action = item.deleteAction;
+    pendingDeleteRefIds = item.deleteRefIds || null;
+    confirmFormEl.action = item.deleteAction || '#';
+    confirmErrorEl.hidden = true;
+    confirmErrorEl.textContent = '';
     menuItemsEl.hidden = true;
     moveEl.hidden = true;
     confirmEl.hidden = false;
@@ -107,6 +116,36 @@ function showConfirm(item, viaKeyboard = false) {
         menuEl.focus();
     }
 }
+
+confirmFormEl.addEventListener('submit', async (e) => {
+    if (!pendingDeleteRefIds) return;
+    e.preventDefault();
+
+    confirmErrorEl.hidden = true;
+    confirmErrorEl.textContent = '';
+    const submitBtn = confirmFormEl.querySelector('button[type="submit"]');
+    if (submitBtn) submitBtn.disabled = true;
+
+    try {
+        const res = await fetch('/references/delete', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ reference_ids: pendingDeleteRefIds }),
+        });
+        if (res.ok) {
+            closeMenu();
+            window.location.reload();
+            return;
+        }
+        const data = await res.json().catch(() => ({}));
+        confirmErrorEl.textContent = data.error || 'Could not delete references.';
+    } catch {
+        confirmErrorEl.textContent = 'Could not delete references.';
+    }
+    if (submitBtn) submitBtn.disabled = false;
+    confirmErrorEl.hidden = false;
+    if (activeTrigger) positionMenu(activeTrigger);
+});
 
 function getMoveFolders(excludeFolderId = null) {
     return [...document.querySelectorAll('#folder-list .folder-row[data-folder-id]')]
@@ -121,6 +160,16 @@ function getMoveFolders(excludeFolderId = null) {
 function getTargetReferenceIds(refId) {
     const selectedIds = window.ReferenceSelection?.getSelectedIds?.() || [];
     return selectedIds.includes(refId) ? selectedIds : [refId];
+}
+
+function getCommonFolderId(refIds) {
+    const folderIds = new Set(
+        refIds.map((id) => {
+            const el = document.querySelector(`.reference[data-ref-id="${id}"]`);
+            return el?.dataset.refFolderId ? Number(el.dataset.refFolderId) : null;
+        }),
+    );
+    return folderIds.size === 1 ? [...folderIds][0] : null;
 }
 
 async function moveReferencesToFolder(refIds, targetFolderId) {
@@ -259,6 +308,9 @@ function openMenu(triggerEl, items, viaKeyboard = false) {
 
     menuItemsEl.hidden = false;
     confirmEl.hidden = true;
+    confirmErrorEl.hidden = true;
+    confirmErrorEl.textContent = '';
+    pendingDeleteRefIds = null;
     moveEl.hidden = true;
     menuEl.hidden = false;
     positionMenu(triggerEl);
@@ -309,6 +361,9 @@ document.addEventListener('click', (e) => {
     const triggerEl = e.target.closest('.more-button[data-edit-url], .more-button[data-delete-url]');
     if (!triggerEl) return;
 
+    const targetRefIds = triggerEl.dataset.refId
+        ? getTargetReferenceIds(Number(triggerEl.dataset.refId))
+        : [];
     const items = [];
     if (triggerEl.dataset.editUrl) {
         items.push({
@@ -317,18 +372,13 @@ document.addEventListener('click', (e) => {
             href: triggerEl.dataset.editUrl,
         });
     }
-    if (triggerEl.dataset.refId) {
-        const refId = Number(triggerEl.dataset.refId);
-        const currentFolderId = triggerEl.dataset.refFolderId
-            ? Number(triggerEl.dataset.refFolderId)
-            : null;
-        const refIds = getTargetReferenceIds(refId);
-        const folders = getMoveFolders(refIds.length === 1 ? currentFolderId : null);
+    if (targetRefIds.length > 0) {
+        const folders = getMoveFolders(getCommonFolderId(targetRefIds));
         items.push({
-            label: 'Move to…',
+            label: targetRefIds.length > 1 ? `Move ${targetRefIds.length} to…` : 'Move to…',
             action: 'move',
             moveRef: true,
-            refIds,
+            refIds: targetRefIds,
             folders,
             moveTarget: triggerEl.dataset.confirmTarget || '',
             disabled: folders.length === 0,
@@ -336,13 +386,17 @@ document.addEventListener('click', (e) => {
         });
     }
     if (triggerEl.dataset.deleteUrl) {
+        const isBulkDelete = targetRefIds.length > 1;
         items.push({
-            label: 'Delete…',
+            label: isBulkDelete ? `Delete ${targetRefIds.length}…` : 'Delete…',
             action: 'delete',
             danger: true,
-            confirmTarget: triggerEl.dataset.confirmTarget || '',
-            confirmText: triggerEl.dataset.confirmText || '',
+            confirmTarget: isBulkDelete
+                ? `${targetRefIds.length} references`
+                : (triggerEl.dataset.confirmTarget || ''),
+            confirmText: isBulkDelete ? '' : (triggerEl.dataset.confirmText || ''),
             deleteAction: triggerEl.dataset.deleteUrl,
+            deleteRefIds: isBulkDelete ? targetRefIds : null,
         });
     }
     toggleMenu(triggerEl, items, e.detail === 0);

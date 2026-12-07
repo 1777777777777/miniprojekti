@@ -187,3 +187,18 @@ def remove_reference(ref_type, ref_id):
     db.session.commit()
 
     return result.rowcount > 0
+
+
+def remove_references(ref_ids):
+    unique_ids = list(dict.fromkeys(ref_ids))
+    if not unique_ids:
+        return 0
+
+    sql = text("""
+        DELETE FROM reference_items
+        WHERE id IN :ids
+    """).bindparams(bindparam("ids", expanding=True))
+
+    result = db.session.execute(sql, {"ids": unique_ids})
+    db.session.commit()
+    return result.rowcount

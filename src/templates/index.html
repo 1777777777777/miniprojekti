@@ -9,6 +9,7 @@
     <script src="{{ url_for('static', filename='resize-panel.js') }}"></script>
     <script defer src="{{ url_for('static', filename='action-menu.js') }}"></script>
     <script defer src="{{ url_for('static', filename='folders.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='selection.js') }}"></script>
 </head>
 <body>
     <div class="main-area">
@@ -117,9 +118,17 @@
             {% endif %}
 
             {% if references %}
-                <ul class="reference-list">
+                <ul class="reference-list" aria-multiselectable="true">
                    {% for reference in references %}
-       <li class="reference">
+       <li class="reference"
+           data-ref-id="{{ reference.id }}"
+           data-ref-folder-id="{{ reference.folder_id }}"
+           aria-selected="false">
+           <button type="button"
+                   class="reference-select"
+                   role="checkbox"
+                   aria-checked="false"
+                   aria-label="Select {{ reference.title }}"></button>
            <div class="reference-header">
                <span class="reference-type {{ reference.ref_type }}">{{ reference.ref_type | upper }}</span>
                <h2 title="{{ reference.title }}">{{ reference.title }}</h2>

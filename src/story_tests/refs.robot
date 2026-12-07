@@ -191,6 +191,76 @@ User can download a BibTeX file for the active folder
     Should Contain  ${content}  @book{Fowler99,
 
 
+User can select and deselect references
+    Go To  http://${SERVER}/seed_db
+    Go To  ${HOME_URL}
+    Click  .reference >> nth=0 >> h2
+    Get Element Count  .reference.selected  ==  0
+    Click  .reference >> nth=0 >> .reference-select
+    Get Element Count  .reference.selected  ==  1
+    Click  .reference >> nth=1 >> .reference-select
+    Get Element Count  .reference.selected  ==  2
+    Click  .reference >> nth=1 >> .reference-select
+    Get Element Count  .reference.selected  ==  1
+    Press Keys  body  Escape
+    Get Element Count  .reference.selected  ==  0
+    Click With Options  .reference >> nth=0 >> h2  left  Control
+    Get Element Count  .reference.selected  ==  1
+    Press Keys  body  Escape
+    Get Element Count  .reference.selected  ==  0
+    Click With Options  .reference >> nth=0 >> h2  left  clickCount=2
+    Get Element Count  .reference.selected  ==  1
+    Press Keys  body  Escape
+    Get Element Count  .reference.selected  ==  0
+    Click With Options  .reference >> nth=1 >> h2  left  Shift
+    Get Element Count  .reference.selected  ==  1
+    Click With Options  .reference >> nth=3 >> h2  left  Shift
+    Get Element Count  .reference.selected  ==  3
+    Press Keys  body  Escape
+    Get Element Count  .reference.selected  ==  0
+
+
+User can select multiple references and move them to another folder
+    Go To  http://${SERVER}/seed_db
+    Go To  ${HOME_URL}
+    Click  css=#new-folder
+    Fill Text  css=#new-folder-form .folder-input  Seminar
+    Press Keys  css=#new-folder-form .folder-input  Enter
+    Click  .folder-link >> nth=1
+    Get Text  h1  ==  4 references
+    Click  .reference >> nth=0 >> .reference-select
+    Click  .reference >> nth=1 >> .reference-select
+    Get Element Count  .reference.selected  ==  2
+    Hover  .reference >> nth=1
+    Click  .reference >> nth=1 >> .more-button
+    Click  button[data-menu-action="move"]
+    Click  .action-move-folder
+    Get Text  .folder-row.active .folder-name  ==  Project folder
+    Get Text  .folder-row.active .folder-count  ==  (2)
+    Get Text  h1  ==  2 references
+    Click  .folder-link >> nth=0
+    Get Text  .folder-row.active .folder-name  ==  Seminar
+    Get Text  .folder-row.active .folder-count  ==  (2)
+    Get Text  h1  ==  2 references
+
+
+User can select multiple references and delete them
+    Go To  http://${SERVER}/seed_db
+    Go To  ${HOME_URL}
+    Get Text  h1  ==  4 references
+    Click  .reference >> nth=0 >> .reference-select
+    Click  .reference >> nth=1 >> .reference-select
+    Get Element Count  .reference.selected  ==  2
+    Hover  .reference >> nth=1
+    Click  .reference >> nth=1 >> .more-button
+    Get Text  button[data-menu-action="delete"]  ==  Delete 2…
+    Click  button[data-menu-action="delete"]
+    Get Text  css=#action-confirm-text  *=  2 references
+    Click  css=#action-confirm-form button[type="submit"]
+    Get Text  h1  ==  2 references
+    Get Element Count  .reference  ==  2
+
+
 *** Keywords ***
 DOI status should be
     [Arguments]  ${expected}

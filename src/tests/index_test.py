@@ -880,3 +880,24 @@ class TestSearchRoutes(IndexRouteTestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn(f'data-ref-id="{ref_id}"'.encode(), response.data)
         self.assertIn(f'data-ref-folder-id="{folder["id"]}"'.encode(), response.data)
+
+    def test_delete_references_route_deletes_selected_and_validates_input(self):
+        folder = create_folder("Thesis")
+        ref_a = self._add_book(folder["id"], "RefA", "Author A", "Book A", 2022)
+        ref_b = self._add_book(folder["id"], "RefB", "Author B", "Book B", 2023)
+        ref_c = self._add_book(folder["id"], "RefC", "Author C", "Book C", 2024)
+
+        bad_res = self.client.post("/references/delete", json={"reference_ids": []})
+        self.assertEqual(bad_res.status_code, 400)
+
+        missing_res = self.client.post("/references/delete", json={"reference_ids": [99999]})
+        self.assertEqual(missing_res.status_code, 404)
+
+        res = self.client.post("/references/delete", json={"reference_ids": [ref_a, ref_b]})
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.get_json(), {"deleted": 2})
+
+        remaining = self.client.get(f"/?folder={folder['id']}")
+        self.assertNotIn(b"RefA", remaining.data)
+        self.assertNotIn(b"RefB", remaining.data)
+        self.assertIn(f'data-ref-id="{ref_c}"'.encode(), remaining.data)
