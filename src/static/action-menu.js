@@ -157,21 +157,6 @@ function getMoveFolders(excludeFolderId = null) {
         .filter((folder) => folder.id !== excludeFolderId);
 }
 
-function getTargetReferenceIds(refId) {
-    const selectedIds = window.ReferenceSelection?.getSelectedIds?.() || [];
-    return selectedIds.includes(refId) ? selectedIds : [refId];
-}
-
-function getCommonFolderId(refIds) {
-    const folderIds = new Set(
-        refIds.map((id) => {
-            const el = document.querySelector(`.reference[data-ref-id="${id}"]`);
-            return el?.dataset.refFolderId ? Number(el.dataset.refFolderId) : null;
-        }),
-    );
-    return folderIds.size === 1 ? [...folderIds][0] : null;
-}
-
 async function moveReferencesToFolder(refIds, targetFolderId) {
     moveErrorEl.hidden = true;
     moveErrorEl.textContent = '';
@@ -361,9 +346,9 @@ document.addEventListener('click', (e) => {
     const triggerEl = e.target.closest('.more-button[data-edit-url], .more-button[data-delete-url]');
     if (!triggerEl) return;
 
-    const targetRefIds = triggerEl.dataset.refId
-        ? getTargetReferenceIds(Number(triggerEl.dataset.refId))
-        : [];
+    const row = triggerEl.closest('.reference');
+    const targets = row ? window.ReferenceSelection.getTargets(row) : null;
+    const targetRefIds = targets?.refIds ?? [];
     const items = [];
     if (triggerEl.dataset.editUrl) {
         items.push({
@@ -373,7 +358,7 @@ document.addEventListener('click', (e) => {
         });
     }
     if (targetRefIds.length > 0) {
-        const folders = getMoveFolders(getCommonFolderId(targetRefIds));
+        const folders = getMoveFolders(targets.commonFolderId);
         items.push({
             label: targetRefIds.length > 1 ? `Move ${targetRefIds.length} to…` : 'Move to…',
             action: 'move',

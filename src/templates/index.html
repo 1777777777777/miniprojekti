@@ -10,6 +10,7 @@
     <script defer src="{{ url_for('static', filename='action-menu.js') }}"></script>
     <script defer src="{{ url_for('static', filename='folders.js') }}"></script>
     <script defer src="{{ url_for('static', filename='selection.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='drag-move.js') }}"></script>
 </head>
 <body>
     <div class="main-area">
@@ -131,7 +132,7 @@
                    aria-label="Select {{ reference.title }}"></button>
            <div class="reference-header">
                <span class="reference-type {{ reference.ref_type }}">{{ reference.ref_type | upper }}</span>
-               <h2 title="{{ reference.title }}">{{ reference.title }}</h2>
+               <h2 title="{{ reference.title }}"><span>{{ reference.title }}</span></h2>
                {% if search_active and reference.folder_name %}
                <a class="reference-folder"
                   href="{{ url_for('index', folder=reference.folder_id) }}"

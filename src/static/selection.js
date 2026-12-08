@@ -17,6 +17,19 @@ function getSelectedIds() {
         .filter((id) => selectedIds.has(id));
 }
 
+function getTargets(row) {
+    const rows = row.classList.contains('selected')
+        ? [...listEl.querySelectorAll('.reference.selected')]
+        : [row];
+    const folderId = row.dataset.refFolderId;
+    return {
+        rows,
+        refIds: rows.map((item) => Number(item.dataset.refId)),
+        commonFolderId: rows.every((item) => item.dataset.refFolderId === folderId)
+            ? Number(folderId) : null,
+    };
+}
+
 function setRowSelected(row, isSelected) {
     row.classList.toggle('selected', isSelected);
     row.setAttribute('aria-selected', String(isSelected));
@@ -98,6 +111,7 @@ if (listEl) {
         if (!row) return;
 
         if (e.detail === 2 && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
+            if (e.target.closest('.citation-key')) return;
             e.preventDefault();
             toggleReference(row, Number(row.dataset.refId));
             return;
@@ -125,6 +139,20 @@ if (listEl) {
         }
     });
 
+    document.addEventListener('mousedown', (e) => {
+        if (e.button !== 0 || selectedIds.size === 0) return;
+        if (e.target.closest('.reference[data-ref-id], #action-menu')) return;
+        if (e.target === listEl) {
+            const items = getReferenceItems();
+            if (items.length > 0) {
+                const top = items[0].getBoundingClientRect().top;
+                const bottom = items[items.length - 1].getBoundingClientRect().bottom;
+                if (e.clientY >= top && e.clientY <= bottom) return;
+            }
+        }
+        clearSelection();
+    });
+
     document.addEventListener('keydown', (e) => {
         if (e.defaultPrevented) return;
         if (e.key === 'Escape' && selectedIds.size > 0) {
@@ -143,6 +171,7 @@ if (listEl) {
 
 window.ReferenceSelection = {
     getSelectedIds,
+    getTargets,
     selectAll,
     clear: clearSelection,
 };
