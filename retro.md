@@ -32,6 +32,9 @@ Kesto: 30 min
 Kesto: 15 min
 
 - Mad, Sad, Glad retrospektiivi
+- Isompiin ominaisuuksiin käytettiin pull requesteja, muttei kuitenkaan aina
+- DEEP-mallin mukaisia user storyja tuli lisää
+- Jokainen hoiti taskinsa sovitusti
 - Positiivista oli, että suunnitellut user storyt saatiin valmiiksi ja repoon tuli hyvin uutta koodia
 - Lisäksi itse koodaamiselle jäi vihdoin enemmän aikaa
 - Täysiä pisteitä sprintistä ei valitettavasti saatu
