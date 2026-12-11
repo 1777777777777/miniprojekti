@@ -209,7 +209,8 @@ def new_reference():
         ), 400
     folder_id = request.form.get("folder_id", type=int)
     folder = get_folder(folder_id) if folder_id is not None else None
-    filled = request.form.to_dict() # Retrieves the form data submitted by the user and converts it into a dictionary
+    filled = request.form.to_dict()
+    # Retrieves the form data submitted by the user and converts it into a dictionary
     filled["reference_type"] = ref_type
 
     filled.update(extract_reference_fields(ref_type, request.form))
