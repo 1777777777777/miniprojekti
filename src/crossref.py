@@ -86,14 +86,16 @@ def _author_names(authors):
 def _publication_year(message):
     for field in ("published-print", "published-online", "issued"):
         # looks through the publication date fields in order of preference
-        publication_date = message.get(field) # retrieves the publication date field from the message
+        publication_date = message.get(field)
+        # retrieves the publication date field from the message
         if not isinstance(publication_date, dict):
             continue
 
         date_parts = publication_date.get("date-parts")
         if not isinstance(date_parts, list) or not date_parts:
             continue
-        first_date = date_parts[0] # the first date part is usually a list of integers representing the year, month, and day
+        first_date = date_parts[0]
+        # the first date part is usually a list of integers representing the year, month, and day
         if not isinstance(first_date, list) or not first_date:
             continue
 
@@ -105,10 +107,14 @@ def _publication_year(message):
 
 
 def _citation_key(author_names, title, year):
-    source = author_names[0] if author_names else title # uses the first author's name if it exists, otherwise uses the title
-    key_source = "".join(character for character in source if character.isalnum()) # removes all non-alphanumeric characters from the source
-    year_suffix = year[:100] # adds the year as a suffix to the key
-    key_source = key_source[:100 - len(year_suffix)] or "Reference" # ensures that key is maximum 100 chars
+    source = author_names[0] if author_names else title
+    # uses the first author's name if it exists, otherwise uses the title
+    key_source = "".join(character for character in source if character.isalnum())
+    # removes all non-alphanumeric characters from the source
+    year_suffix = year[:100]
+    # adds the year as a suffix to the key
+    key_source = key_source[:100 - len(year_suffix)] or "Reference"
+    # ensures that key is maximum 100 chars
     return f"{key_source}{year_suffix}"
 
 
@@ -160,7 +166,8 @@ def lookup_crossref_reference(raw_doi):
     )
 
     try:
-        with urlopen(request, timeout=10) as response: # tries to retrieve the reference data from Crossref API
+        with urlopen(request, timeout=10) as response:
+            # tries to retrieve the reference data from Crossref API
             payload = json.load(response)
     except HTTPError as error:
         if error.code == 404:

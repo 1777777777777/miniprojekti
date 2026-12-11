@@ -50,7 +50,8 @@ def _load_folder_view(selected_folder_id=None):
             None,
         ) # finds the activated folder based of the id
     if active_folder is None and folders:
-        active_folder = folders[0] # set the first folder as active by default if no other fodler is selected
+        active_folder = folders[0]
+        # set the first folder as active by default if no other fodler is selected
 
     references = (
         get_references(folder_id=active_folder["id"])
@@ -143,7 +144,8 @@ def add_folder():
     if not is_valid_folder_name_length(base_name):
         abort(400)
 
-    name = next_folder_name(base_name or DEFAULT_FOLDER_NAME) # Adds a suffix to the folder name if it already exists
+    name = next_folder_name(base_name or DEFAULT_FOLDER_NAME)
+    # Adds a suffix to the folder name if it already exists
     try:
         folder = create_folder(name)
         return redirect(url_for("index", folder=folder["id"]))
@@ -156,11 +158,13 @@ def add_folder():
 def rename_folder_route(folder_id):
     base_name = request.form.get("folder_name", "").strip()
     if not base_name:
-        return redirect(url_for("index", folder=folder_id)) # redirects back if the new name is empty
+        return redirect(url_for("index", folder=folder_id))
+        # redirects back if the new name is empty
     if not is_valid_folder_name_length(base_name):
         abort(400)
 
-    name = next_folder_name(base_name, exclude_id=folder_id) # Adds a suffix to the folder name if it already exists
+    name = next_folder_name(base_name, exclude_id=folder_id)
+    # Adds a suffix to the folder name if it already exists
     try:
         renamed = rename_folder(folder_id, name)
     except IntegrityError:
@@ -189,7 +193,8 @@ def new_reference():
         folder_id = request.args.get("folder", type=int)
         folder = get_folder(folder_id) if folder_id is not None else None
         if folder is None and folders:
-            folder = folders[0] # set the first folder as active by default if no other fodler is selected
+            folder = folders[0]
+            # set the first folder as active by default if no other fodler is selected
         return render_template(
             "new_reference.html",
             error=None,
@@ -232,7 +237,7 @@ def new_reference():
             {**filled, "year": int(filled["year"])},
             target_folder["id"],
         )
-        return redirect(url_for("index", folder=target_folder["id"])) # Redirects back to home page
+        return redirect(url_for("index", folder=target_folder["id"]))
 
     except IntegrityError:
         db.session.rollback()
@@ -265,7 +270,8 @@ def lookup_doi():
         return jsonify(error=validation_error), 400
 
     try:
-        reference = lookup_crossref_reference(payload.get("doi")) # Looks up the reference data
+        reference = lookup_crossref_reference(payload.get("doi"))
+        # Looks up the reference data
     except InvalidDOIError:
         return jsonify(error="Enter a valid DOI."), 400
     except DOINotFoundError:
@@ -305,7 +311,8 @@ def edit_reference(ref_type, ref_id):
             folder=folder,
         )
 
-    filled = extract_reference_fields(ref_type, request.form) # Retrieves the data submitted by the user and converts it into a dictionary
+    filled = extract_reference_fields(ref_type, request.form)
+    # Retrieves the data submitted by the user and converts it into a dictionary
     error = validate_reference_form(ref_type, filled)
     if error:
         return render_template(

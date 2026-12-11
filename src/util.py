@@ -43,7 +43,8 @@ def extract_reference_fields(ref_type, form_data):
 
 def normalize_publication_year(raw_year):
     year = str(raw_year or "").strip()
-    normalized = year.lstrip("0") if year.isascii() and year.isdecimal() else "" # removes leading zeroes from the year number
+    normalized = year.lstrip("0") if year.isascii() and year.isdecimal() else ""
+    # removes leading zeroes from the year number
     if not normalized:
         return None, "Publication year must be a positive number."
 
