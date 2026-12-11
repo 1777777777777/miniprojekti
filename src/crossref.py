@@ -38,7 +38,8 @@ def _normalize_doi(raw_doi):
     if not isinstance(raw_doi, str):
         raise InvalidDOIError
 
-    doi = DOI_PREFIX_PATTERN.sub("", raw_doi.strip(), count=1) # Removes the DOI prefix if it exists
+    doi = DOI_PREFIX_PATTERN.sub("", raw_doi.strip(), count=1)
+    # Removes the DOI prefix if it exists
     if not DOI_PATTERN.fullmatch(doi):
         raise InvalidDOIError
 
