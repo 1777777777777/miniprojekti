@@ -188,6 +188,7 @@ User can import a BibTeX file into the active folder
     ...    publisher = {Test Press}
     ...  }
     VAR  &{upload}  name=references.bib  mimeType=application/x-bibtex  buffer=${content}
+    Click  button#import-bibtex-trigger
     Upload File By Selector  input#bibtex-file  ${upload}
     Click  .bibtex-import-form button[type="submit"]
     Get Text  .form-status  ==  Imported 1 reference.
@@ -207,6 +208,7 @@ User can clear a selected BibTeX file
     ...    publisher = {Test Press}
     ...  }
     VAR  &{upload}  name=references.bib  mimeType=application/x-bibtex  buffer=${content}
+    Click  button#import-bibtex-trigger
     Get Property  button#clear-bibtex-file  hidden  ==  ${TRUE}
     Upload File By Selector  input#bibtex-file  ${upload}
     Get Property  button#clear-bibtex-file  hidden  ==  ${FALSE}
@@ -234,6 +236,7 @@ User can import valid BibTeX entries while reporting invalid entries
     ...    title = {Unsupported entry type}
     ...  }
     VAR  &{upload}  name=references.bib  mimeType=application/x-bibtex  buffer=${content}
+    Click  button#import-bibtex-trigger
     Upload File By Selector  input#bibtex-file  ${upload}
     Click  .bibtex-import-form button[type="submit"]
     Get Text  .form-status  *=  Imported 1 reference. Skipped 2 entries

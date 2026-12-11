@@ -223,23 +223,42 @@ body {
     white-space: nowrap;
 }
 
+.import-bibtex,
 .export-bibtex {
+    padding: 0;
+    border: 0;
+    background: transparent;
     color: #a2a2a2;
+    font: inherit;
     text-decoration: none;
+    cursor: pointer;
 }
 
+.import-bibtex[aria-expanded="true"] {
+    color: #e8ecf0;
+}
+
+.import-bibtex:hover,
 .export-bibtex:hover,
 .add-reference:hover {
     text-decoration: underline;
 }
 
-@container (max-width: 700px) {
+.import-bibtex:focus-visible,
+.export-bibtex:focus-visible,
+.add-reference:focus-visible {
+    outline: 1px solid #75b4f4;
+    outline-offset: 2px;
+    border-radius: 2px;
+}
+
+@container (max-width: 780px) {
     .references-header {
         grid-template-columns: minmax(0, 1fr) minmax(160px, 240px) auto;
     }
 }
 
-@container (max-width: 540px) {
+@container (max-width: 600px) {
     .references-header {
         grid-template-columns: minmax(0, 1fr) auto;
         row-gap: 5px;
@@ -881,56 +900,154 @@ body:has(.resizer.dragging) {
     margin: 12px;
 }
 
+.bibtex-import-popover {
+    position: fixed;
+    z-index: 30;
+    width: 264px;
+    padding: 4px;
+    border: 1px solid #383838;
+    border-radius: 5px;
+    background: #242424;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+.bibtex-import-popover[hidden],
+.bibtex-dropzone[hidden],
+.bibtex-file-chip[hidden],
+.clear-bibtex-file[hidden] {
+    display: none;
+}
+
 .bibtex-import-form {
     display: flex;
-    align-items: center;
-    flex-wrap: wrap;
+    flex-direction: column;
     gap: 8px;
-    padding: 8px 12px;
-    border-bottom: 1px solid #2e2e2e;
+    padding: 4px 4px 4px;
 }
 
-.bibtex-import-form label {
-    color: #a2a2a2;
+.bibtex-dropzone {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    height: 64px;
+    padding: 8px 10px;
+    border: 1px dashed #3f3f3f;
+    border-radius: 4px;
+    background: #1d1d1d;
+    color: #9ba2ab;
+    cursor: pointer;
+    text-align: center;
 }
 
-.bibtex-import-form input[type="file"] {
-    max-width: 100%;
-    color: #a2a2a2;
-    font: inherit;
-}
-
-.bibtex-import-form button {
-    padding: 5px 12px;
-    border: 1px solid #3d3d3d;
-    border-radius: 3px;
-    background: #252525;
+.bibtex-dropzone:hover,
+.bibtex-dropzone.is-dragover,
+.bibtex-import-form:has(#bibtex-file:focus-visible) .bibtex-dropzone {
+    border-color: #4f8cc9;
+    background: #1f2730;
     color: #e8ecf0;
-    font: inherit;
+}
+
+.bibtex-dropzone-title {
+    margin-top: 2px;
+    color: #dce0e6;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.bibtex-dropzone-hint {
+    color: #7c838c;
+    font-size: 11px;
+}
+
+.bibtex-file-chip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    height: 64px;
+    padding: 0 6px 0 10px;
+    border: 1px solid #383838;
+    border-radius: 4px;
+    background: #1d1d1d;
+}
+
+.bibtex-file-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #e8ecf0;
+    font: 11.5px/1.3 Consolas, monospace;
+}
+
+.clear-bibtex-file {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    border: 0;
+    border-radius: 3px;
+    background: transparent;
+    color: #9ba2ab;
     cursor: pointer;
 }
 
-.bibtex-import-form button:hover,
-.bibtex-import-form button:focus-visible {
-    border-color: #357abd;
-    background: #2b6cb0;
+.clear-bibtex-file:hover,
+.clear-bibtex-file:focus-visible {
+    background: #323232;
+    color: #fff;
     outline: 0;
 }
 
-.bibtex-import-form .clear-bibtex-file {
-    width: 28px;
-    height: 28px;
-    padding: 5px;
-    border-color: transparent;
+.bibtex-import-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 6px;
+}
+
+.bibtex-cancel,
+.bibtex-submit {
+    height: 24px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 3px;
+    font: 12px/1.3 "Segoe UI", system-ui, sans-serif;
+    cursor: pointer;
+}
+
+.bibtex-cancel {
     background: transparent;
     color: #a2a2a2;
 }
 
-.bibtex-import-form .clear-bibtex-file:hover,
-.bibtex-import-form .clear-bibtex-file:focus-visible {
-    border-color: #3d3d3d;
-    background: #2b2b2b;
+.bibtex-cancel:hover,
+.bibtex-cancel:focus-visible {
+    background: #323232;
     color: #e8ecf0;
+    outline: 0;
+}
+
+.bibtex-submit {
+    background: #1f4e78;
+    color: #fff;
+    font-weight: 600;
+}
+
+.bibtex-submit:not(:disabled):hover,
+.bibtex-submit:not(:disabled):focus-visible {
+    background: #2b6cb0;
+    outline: 0;
+}
+
+.bibtex-submit:disabled {
+    background: #2e2e2e;
+    color: #6f6f6f;
+    cursor: default;
 }
 
 .form-folder {

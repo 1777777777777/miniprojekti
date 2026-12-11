@@ -108,6 +108,9 @@
                 </form>
                 <div class="header-actions">
                     {% if active_folder and not search_active %}
+                    <button type="button" class="import-bibtex" id="import-bibtex-trigger"
+                            aria-haspopup="dialog" aria-expanded="false"
+                            aria-controls="bibtex-import-popover">Import BibTeX</button>
                     <a class="export-bibtex" href="{{ url_for('download_folder_bibtex', folder_id=active_folder.id) }}">Create BibTeX file</a>
                     {% endif %}
                     <a class="add-reference"
@@ -116,22 +119,44 @@
             </header>
 
             {% if active_folder and not search_active %}
-            <form class="bibtex-import-form"
-                  action="{{ url_for('import_folder_bibtex', folder_id=active_folder.id) }}"
-                  method="post" enctype="multipart/form-data">
-                <label for="bibtex-file">Import BibTeX file</label>
-                <input id="bibtex-file" name="bibtex_file" type="file"
-                       accept=".bib,application/x-bibtex" required>
-                <button id="clear-bibtex-file" class="clear-bibtex-file" type="button"
-                        aria-label="Clear selected file" title="Clear selected file" hidden>
-                    <svg width="12" height="12" viewBox="0 0 16 16" fill="none"
-                         stroke="currentColor" stroke-width="1.75" stroke-linecap="round"
-                         aria-hidden="true">
-                        <path d="m4 4 8 8M12 4l-8 8"/>
-                    </svg>
-                </button>
-                <button type="submit">Import</button>
-            </form>
+            <div class="bibtex-import-popover" id="bibtex-import-popover" role="dialog"
+                 aria-label="Import BibTeX file" hidden>
+                <div class="action-confirm-header">
+                    <div class="action-confirm-title">Import BibTeX to <strong>{{ active_folder.name }}</strong></div>
+                </div>
+                <div class="action-menu-sep" role="separator"></div>
+                <form class="bibtex-import-form"
+                      action="{{ url_for('import_folder_bibtex', folder_id=active_folder.id) }}"
+                      method="post" enctype="multipart/form-data">
+                    <input id="bibtex-file" class="sr-only" name="bibtex_file" type="file"
+                           accept=".bib,application/x-bibtex" required>
+                    <label class="bibtex-dropzone" id="bibtex-dropzone" for="bibtex-file">
+                        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"
+                             stroke="currentColor" stroke-width="1.5" stroke-linecap="round"
+                             stroke-linejoin="round" aria-hidden="true">
+                            <path d="M8 10.5V3m0 0L5 6m3-3 3 3"/>
+                            <path d="M2.5 10.5v1.5A1.5 1.5 0 0 0 4 13.5h8a1.5 1.5 0 0 0 1.5-1.5v-1.5"/>
+                        </svg>
+                        <span class="bibtex-dropzone-title">Choose .bib file</span>
+                        <span class="bibtex-dropzone-hint">or drop file here</span>
+                    </label>
+                    <div class="bibtex-file-chip" id="bibtex-file-chip" hidden>
+                        <span class="bibtex-file-name" id="bibtex-file-name"></span>
+                        <button id="clear-bibtex-file" class="clear-bibtex-file" type="button"
+                                aria-label="Clear selected file" title="Clear selected file" hidden>
+                            <svg width="12" height="12" viewBox="0 0 16 16" fill="none"
+                                 stroke="currentColor" stroke-width="1.75" stroke-linecap="round"
+                                 aria-hidden="true">
+                                <path d="m4 4 8 8M12 4l-8 8"/>
+                            </svg>
+                        </button>
+                    </div>
+                    <div class="bibtex-import-actions">
+                        <button type="button" class="bibtex-cancel" id="bibtex-import-cancel">Cancel</button>
+                        <button type="submit" class="bibtex-submit" id="bibtex-import-submit" disabled>Import</button>
+                    </div>
+                </form>
+            </div>
             {% endif %}
 
             {% with messages = get_flashed_messages(with_categories=true) %}
