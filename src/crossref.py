@@ -83,7 +83,8 @@ def _author_names(authors):
 
 
 def _publication_year(message):
-    for field in ("published-print", "published-online", "issued"): # looks through the publication date fields in order of preference
+    for field in ("published-print", "published-online", "issued"):
+        # looks through the publication date fields in order of preference
         publication_date = message.get(field) # retrieves the publication date field from the message
         if not isinstance(publication_date, dict):
             continue
