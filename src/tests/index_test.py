@@ -1,5 +1,6 @@
 import os
 import unittest
+from io import BytesIO
 from unittest.mock import patch
 
 os.environ["DATABASE_URL"] = "sqlite:///:memory:"
@@ -265,7 +266,147 @@ class TestIndexRoutes(IndexRouteTestCase):
         folder_page = self.client.get(f"/?folder={folder_id}")
         self.assertIn(b"Create BibTeX file", folder_page.data)
         self.assertIn(b"+ Add reference", folder_page.data)
+        self.assertIn(b'form class="bibtex-import-form"', folder_page.data)
+        self.assertIn(b'name="bibtex_file"', folder_page.data)
         self.assertNotIn(b"data-bibtex-url", folder_page.data)
+
+    def test_import_bibtex_route_saves_uploaded_file_to_selected_folder(self):
+        folder = create_folder("Import target")
+        response = self.client.post(
+            f"/folders/{folder['id']}/bibtex/import",
+            data={
+                "bibtex_file": (
+                    BytesIO(
+                        b"@article{Imported, author={Ada Lovelace}, "
+                        b"title={A paper}, year=1843, journal={Example}}"
+                    ),
+                    "references.bib",
+                )
+            },
+            content_type="multipart/form-data",
+            follow_redirects=True,
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"Imported 1 reference.", response.data)
+        self.assertIn(b"Imported", response.data)
+        imported = db.session.execute(
+            text(
+                "SELECT key FROM reference_items WHERE folder_id = :folder_id"
+            ),
+            {"folder_id": folder["id"]},
+        ).scalar()
+        self.assertEqual(imported, "Imported")
+
+    def test_import_bibtex_route_reports_partial_import_failures(self):
+        folder = create_folder("Import target")
+        response = self.client.post(
+            f"/folders/{folder['id']}/bibtex/import",
+            data={
+                "bibtex_file": (
+                    BytesIO(
+                        b"""@book{Valid, author={Ada Lovelace}, title={A book},
+                        year=1843, publisher={Press}}
+                        @article{MissingJournal, author={Grace Hopper},
+                        title={An article}, year=1952}"""
+                    ),
+                    "references.bib",
+                )
+            },
+            content_type="multipart/form-data",
+            follow_redirects=True,
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"Imported 1 reference.", response.data)
+        self.assertIn(b"Skipped 1 entries", response.data)
+        self.assertIn(b"MissingJournal", response.data)
+        self.assertIn(b"All required fields must be filled.", response.data)
+
+    def test_import_bibtex_route_rejects_non_bib_files(self):
+        folder = create_folder("Import target")
+        response = self.client.post(
+            f"/folders/{folder['id']}/bibtex/import",
+            data={
+                "bibtex_file": (
+                    BytesIO(b"@book{Book, title={A book}}"),
+                    "references.txt",
+                )
+            },
+            content_type="multipart/form-data",
+            follow_redirects=True,
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"Choose a file with the .bib extension.", response.data)
+        self.assertEqual(
+            db.session.execute(text("SELECT COUNT(*) FROM reference_items")).scalar(),
+            0,
+        )
+
+    def test_import_bibtex_route_requires_a_file(self):
+        folder = create_folder("Import target")
+        response = self.client.post(
+            f"/folders/{folder['id']}/bibtex/import",
+            data={},
+            follow_redirects=True,
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"Choose a BibTeX file to import.", response.data)
+
+    def test_import_bibtex_route_reports_parse_errors(self):
+        folder = create_folder("Import target")
+        response = self.client.post(
+            f"/folders/{folder['id']}/bibtex/import",
+            data={
+                "bibtex_file": (BytesIO(b""), "empty.bib"),
+            },
+            content_type="multipart/form-data",
+            follow_redirects=True,
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"The BibTeX content contains no entries.", response.data)
+        self.assertIn(b'role="alert"', response.data)
+
+    def test_import_bibtex_route_rejects_duplicate_keys_in_file(self):
+        folder = create_folder("Import target")
+        response = self.client.post(
+            f"/folders/{folder['id']}/bibtex/import",
+            data={
+                "bibtex_file": (
+                    BytesIO(
+                        b"@book{Same, title={One}} "
+                        b"@article{Same, title={Two}}"
+                    ),
+                    "references.bib",
+                )
+            },
+            content_type="multipart/form-data",
+            follow_redirects=True,
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"Duplicate citation key", response.data)
+        self.assertEqual(
+            db.session.execute(
+                text(
+                    "SELECT COUNT(*) FROM reference_items "
+                    "WHERE folder_id = :folder_id"
+                ),
+                {"folder_id": folder["id"]},
+            ).scalar(),
+            0,
+        )
+
+    def test_import_bibtex_route_returns_404_for_missing_folder(self):
+        response = self.client.post(
+            "/folders/999/bibtex/import",
+            data={},
+        )
+
+        self.assertEqual(response.status_code, 404)
 
     def test_edit_reference_page_returns_404_for_nonexistent_reference(self):
         response = self.client.get("/references/book/999/edit")

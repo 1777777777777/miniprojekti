@@ -1,9 +1,20 @@
+from pathlib import Path
 from os import getenv
 
-from flask import Response, abort, jsonify, redirect, render_template, request, url_for
+from flask import (
+    Response,
+    abort,
+    flash,
+    jsonify,
+    redirect,
+    render_template,
+    request,
+    url_for,
+)
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from config import app, db
+from bibtex_import import BibTeXImportError, BibTeXParseError, import_bibtex
 from crossref import (
     CrossrefLookupError,
     DOINotFoundError,
@@ -345,6 +356,57 @@ def download_folder_bibtex(folder_id):
         mimetype="application/x-bibtex",
         headers={"Content-Disposition": f'attachment; filename="{folder["name"]}.bib"'},
     )
+
+
+@app.post("/folders/<int:folder_id>/bibtex/import")
+def import_folder_bibtex(folder_id):
+    """Import BibTeX references into a folder."""
+    if get_folder(folder_id) is None:
+        abort(404)
+
+    uploaded_file = request.files.get("bibtex_file")
+    if uploaded_file is None or not uploaded_file.filename:
+        flash("Choose a BibTeX file to import.", "error")
+        return redirect(url_for("index", folder=folder_id))
+
+    if Path(uploaded_file.filename).suffix.casefold() != ".bib":
+        flash("Choose a file with the .bib extension.", "error")
+        return redirect(url_for("index", folder=folder_id))
+
+    try:
+        result = import_bibtex(uploaded_file.read(), folder_id)
+    except BibTeXParseError as error:
+        flash(str(error), "error")
+    except BibTeXImportError as error:
+        app.logger.exception("BibTeX import failed while saving references")
+        flash(str(error), "error")
+    else:
+        if result.failures:
+            failures = [
+                f"{failure.key}: {failure.message}"
+                for failure in result.failures[:5]
+            ]
+            omitted_count = len(result.failures) - len(failures)
+            if omitted_count:
+                failures.append(f"{omitted_count} more entries were skipped.")
+            reference_label = (
+                "reference" if result.imported_count == 1 else "references"
+            )
+            flash(
+                f"Imported {result.imported_count} {reference_label}. "
+                f"Skipped {len(result.failures)} entries: {'; '.join(failures)}",
+                "warning",
+            )
+        else:
+            reference_label = (
+                "reference" if result.imported_count == 1 else "references"
+            )
+            flash(
+                f"Imported {result.imported_count} {reference_label}.",
+                "success",
+            )
+
+    return redirect(url_for("index", folder=folder_id))
 
 
 @app.post("/references/move")
