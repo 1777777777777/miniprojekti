@@ -1,10 +1,24 @@
+import os
 import unittest
 
-from bibtex_import import (
+os.environ["DATABASE_URL"] = "sqlite:///:memory:"
+os.environ["SECRET_KEY"] = "test"
+
+from config import app, db  # pylint: disable=wrong-import-position
+from db_helper import reset_db, setup_db  # pylint: disable=wrong-import-position
+from bibtex_import import (  # pylint: disable=wrong-import-position
+    BibTeXImportError,
     BibTeXParseError,
     UnsupportedBibTeXTypeError,
     convert_bibtex_entry,
+    import_bibtex,
     parse_bibtex,
+)
+from repositories.folder_repository import (  # pylint: disable=wrong-import-position
+    create_folder,
+)
+from repositories.reference_repository import (  # pylint: disable=wrong-import-position
+    get_references,
 )
 
 
@@ -137,6 +151,93 @@ class TestParseBibTeX(unittest.TestCase):
 
         with self.assertRaisesRegex(BibTeXParseError, "UTF-8"):
             parse_bibtex(b"\xff")
+
+
+class TestImportBibTeX(unittest.TestCase):
+    def setUp(self):
+        self.ctx = app.app_context()
+        self.ctx.push()
+        setup_db()
+        reset_db()
+        self.target_folder = create_folder("Import target")
+        self.other_folder = create_folder("Other folder")
+
+    def tearDown(self):
+        db.session.remove()
+        self.ctx.pop()
+
+    def test_saves_supported_entries_in_the_selected_folder(self):
+        result = import_bibtex(
+            """@book{BookKey, author={Ada Lovelace}, title={A book},
+                year=1843, publisher={Press}}
+            @article{ArticleKey, author={Grace Hopper}, title={An article},
+                year=1952, journal={Computing}, pages={11-20}}
+            @inproceedings{PaperKey, author={Alan Turing}, title={A paper},
+                year=1948, booktitle={Conference}}""",
+            self.target_folder["id"],
+        )
+
+        self.assertEqual(result.imported_count, 3)
+        self.assertEqual(result.failures, ())
+        references = get_references(folder_id=self.target_folder["id"])
+        self.assertEqual(
+            [reference["key"] for reference in references],
+            ["BookKey", "ArticleKey", "PaperKey"],
+        )
+        self.assertEqual(references[0]["year"], 1843)
+        self.assertEqual(references[1]["journal"], "Computing")
+        self.assertEqual(references[2]["booktitle"], "Conference")
+        self.assertEqual(get_references(folder_id=self.other_folder["id"]), [])
+
+    def test_skips_invalid_entries_and_reports_their_keys(self):
+        result = import_bibtex(
+            """@book{Valid, author={Ada Lovelace}, title={A book},
+                year=1843, publisher={Press}}
+            @article{MissingJournal, author={Grace Hopper}, title={An article},
+                year=1952}
+            @book{InvalidYear, author={Alan Turing}, title={A book},
+                year={not a year}, publisher={Press}}
+            @customtype{Unsupported, title={Unknown type}}""",
+            self.target_folder["id"],
+        )
+
+        self.assertEqual(result.imported_count, 1)
+        self.assertEqual(
+            [(failure.key, failure.message) for failure in result.failures],
+            [
+                ("MissingJournal", "All required fields must be filled."),
+                (
+                    "InvalidYear",
+                    "Publication year must be a positive number.",
+                ),
+                (
+                    "Unsupported",
+                    "Unsupported BibTeX entry type 'customtype'.",
+                ),
+            ],
+        )
+        references = get_references(folder_id=self.target_folder["id"])
+        self.assertEqual([reference["key"] for reference in references], ["Valid"])
+
+    def test_duplicate_keys_are_disambiguated_with_suffixes(self):
+        content = (
+            "@book{Shared, author={Ada Lovelace}, title={A book}, "
+            "year=1843, publisher={Press}}"
+        )
+        for _ in range(3):
+            result = import_bibtex(content, self.target_folder["id"])
+            self.assertEqual(result.imported_count, 1)
+            self.assertEqual(result.failures, ())
+
+        references = get_references(folder_id=self.target_folder["id"])
+        self.assertEqual(
+            [reference["key"] for reference in references],
+            ["Shared", "Shared_2", "Shared_3"],
+        )
+
+    def test_rejects_a_nonexistent_folder(self):
+        with self.assertRaisesRegex(BibTeXImportError, "does not exist"):
+            import_bibtex("@book{Book, title={A book}}", 999)
 
 
 if __name__ == "__main__":

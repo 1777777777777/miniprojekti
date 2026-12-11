@@ -7,8 +7,12 @@ import bibtexparser
 from bibtexparser.bibdatabase import UndefinedString
 from bibtexparser.bparser import BibTexParser
 from bibtexparser.bibtexexpression import BibtexExpression
+from sqlalchemy.exc import IntegrityError
 
-from util import extract_reference_fields
+from config import db
+from repositories.folder_repository import get_folder
+from repositories.reference_repository import create_reference, next_reference_key
+from util import extract_reference_fields, validate_reference_form
 
 
 BIBTEX_REFERENCE_TYPES = {
@@ -26,6 +30,10 @@ class UnsupportedBibTeXTypeError(ValueError):
     """Raised when a BibTeX entry type is not supported by the application."""
 
 
+class BibTeXImportError(RuntimeError):
+    """Raised when imported references cannot be saved."""
+
+
 # pylint: disable=too-few-public-methods
 @dataclass(frozen=True)
 class BibTeXEntry:
@@ -41,6 +49,22 @@ class BibTeXReference(TypedDict):
 
     reference_type: str
     fields: dict[str, str]
+
+
+@dataclass(frozen=True)
+class BibTeXImportFailure:
+    """An entry that could not be converted or saved."""
+
+    key: str
+    message: str
+
+
+@dataclass(frozen=True)
+class BibTeXImportResult:
+    """Summary of a BibTeX import, including entries rejected individually."""
+
+    imported_count: int
+    failures: tuple[BibTeXImportFailure, ...]
 
 
 def parse_bibtex(content: str | bytes) -> list[BibTeXEntry]:
@@ -105,3 +129,45 @@ def convert_bibtex_entry(entry: BibTeXEntry) -> BibTeXReference:
         {"key": entry.key, **entry.fields},
     )
     return {"reference_type": reference_type, "fields": fields}
+
+
+def import_bibtex(content: str | bytes, folder_id: int) -> BibTeXImportResult:
+    """Save valid BibTeX entries in a folder and report rejected entries."""
+    if get_folder(folder_id) is None:
+        raise BibTeXImportError(f"Folder {folder_id} does not exist.")
+
+    entries = parse_bibtex(content)
+    failures = []
+    imported_count = 0
+
+    for entry in entries:
+        try:
+            reference = convert_bibtex_entry(entry)
+        except UnsupportedBibTeXTypeError as error:
+            failures.append(BibTeXImportFailure(entry.key, str(error)))
+            continue
+
+        fields = reference["fields"]
+        validation_error = validate_reference_form(
+            reference["reference_type"],
+            fields,
+        )
+        if validation_error:
+            failures.append(BibTeXImportFailure(entry.key, validation_error))
+            continue
+
+        fields["key"] = next_reference_key(fields["key"], folder_id)
+        try:
+            create_reference(
+                reference["reference_type"],
+                {**fields, "year": int(fields["year"])},
+                folder_id,
+            )
+        except IntegrityError as error:
+            db.session.rollback()
+            raise BibTeXImportError(
+                f"Could not save BibTeX entry '{entry.key}'."
+            ) from error
+        imported_count += 1
+
+    return BibTeXImportResult(imported_count, tuple(failures))
