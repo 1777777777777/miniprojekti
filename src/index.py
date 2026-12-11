@@ -336,7 +336,8 @@ def download_folder_bibtex(folder_id):
         abort(404)
 
     references = get_references(folder_id=folder_id)
-    bibtex = "\n".join(_format_bibtex(reference).rstrip() for reference in references) # Separates the references with a newline character and formats them into BibTeX format
+    bibtex = "\n".join(_format_bibtex(reference).rstrip() for reference in references)
+    # Separates the references with a newline character and formats them into BibTeX format
     if bibtex:
         bibtex += "\n"
 
