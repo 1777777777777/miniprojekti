@@ -66,7 +66,7 @@ def next_reference_key(base_key, folder_id):
     if folder_id is None:
         return base_key[:MAX_FIELD_LENGTHS["key"]] or "Reference"
 
-    return _disambiguate_key(base_key, _folder_keys(folder_id)) # Adds suffix if there are multiple with the same key
+    return _disambiguate_key(base_key, _folder_keys(folder_id)) # Create unique key
 
 
 def move_references(ref_ids, target_folder_id):
