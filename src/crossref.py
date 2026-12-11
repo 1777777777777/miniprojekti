@@ -91,7 +91,7 @@ def _publication_year(message):
         date_parts = publication_date.get("date-parts")
         if not isinstance(date_parts, list) or not date_parts:
             continue
-        first_date = date_parts[0] # retrieves the first date part, which is usually a list of integers representing the year, month, and day
+        first_date = date_parts[0] # the first date part is usually a list of integers representing the year, month, and day
         if not isinstance(first_date, list) or not first_date:
             continue
 
