@@ -57,7 +57,8 @@ def _disambiguate_key(base_key, existing_keys):
     while True:
         suffix = f"_{suffix_number}"
         candidate = f"{base[:max_length - len(suffix)]}{suffix}"
-        if candidate not in existing_keys: # Increments suffix until no duplicates are found
+        if candidate not in existing_keys:
+            # Increments suffix until no duplicates are found
             return candidate
         suffix_number += 1
 
