@@ -11,6 +11,7 @@
     <script defer src="{{ url_for('static', filename='folders.js') }}"></script>
     <script defer src="{{ url_for('static', filename='selection.js') }}"></script>
     <script defer src="{{ url_for('static', filename='drag-move.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='bibtex-import.js') }}"></script>
 </head>
 <body>
     <div class="main-area">
@@ -113,6 +114,32 @@
                        href="{{ url_for('new_reference', folder=active_folder.id) if active_folder else url_for('new_reference') }}">+ Add reference</a>
                 </div>
             </header>
+
+            {% if active_folder and not search_active %}
+            <form class="bibtex-import-form"
+                  action="{{ url_for('import_folder_bibtex', folder_id=active_folder.id) }}"
+                  method="post" enctype="multipart/form-data">
+                <label for="bibtex-file">Import BibTeX file</label>
+                <input id="bibtex-file" name="bibtex_file" type="file"
+                       accept=".bib,application/x-bibtex" required>
+                <button id="clear-bibtex-file" class="clear-bibtex-file" type="button"
+                        aria-label="Clear selected file" title="Clear selected file" hidden>
+                    <svg width="12" height="12" viewBox="0 0 16 16" fill="none"
+                         stroke="currentColor" stroke-width="1.75" stroke-linecap="round"
+                         aria-hidden="true">
+                        <path d="m4 4 8 8M12 4l-8 8"/>
+                    </svg>
+                </button>
+                <button type="submit">Import</button>
+            </form>
+            {% endif %}
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% for category, message in messages %}
+                <p class="form-status {{ category }}"
+                   role="{{ 'alert' if category in ['error', 'warning'] else 'status' }}">{{ message }}</p>
+                {% endfor %}
+            {% endwith %}
 
             {% if error %}
                 <p class="form-status" role="alert">{{ error }}</p>

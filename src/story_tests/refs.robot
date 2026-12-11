@@ -177,6 +177,71 @@ User can search references across folders and filter by type
     Get Text  body  *=  No references match the current search and filters.
 
 
+User can import a BibTeX file into the active folder
+    Go To  http://${SERVER}/seed_db
+    Go To  ${HOME_URL}
+    ${content}=  Catenate  SEPARATOR=\n
+    ...  @book{Martin08,
+    ...    author = {Ada Lovelace},
+    ...    title = {Imported from BibTeX},
+    ...    year = {2026},
+    ...    publisher = {Test Press}
+    ...  }
+    VAR  &{upload}  name=references.bib  mimeType=application/x-bibtex  buffer=${content}
+    Upload File By Selector  input#bibtex-file  ${upload}
+    Click  .bibtex-import-form button[type="submit"]
+    Get Text  .form-status  ==  Imported 1 reference.
+    Get Text  h1  ==  5 references
+    Get Text  .reference >> nth=4 >> .citation-key  ==  \\cite{Martin08_2}
+    Get Text  .reference >> nth=4 >> h2  ==  Imported from BibTeX
+
+
+User can clear a selected BibTeX file
+    Go To  http://${SERVER}/seed_db
+    Go To  ${HOME_URL}
+    ${content}=  Catenate  SEPARATOR=\n
+    ...  @book{ClearFileTest,
+    ...    author = {Ada Lovelace},
+    ...    title = {File clearing test},
+    ...    year = {1843},
+    ...    publisher = {Test Press}
+    ...  }
+    VAR  &{upload}  name=references.bib  mimeType=application/x-bibtex  buffer=${content}
+    Get Property  button#clear-bibtex-file  hidden  ==  ${TRUE}
+    Upload File By Selector  input#bibtex-file  ${upload}
+    Get Property  button#clear-bibtex-file  hidden  ==  ${FALSE}
+    Click  button#clear-bibtex-file
+    Get Property  input#bibtex-file  value  ==  ${EMPTY}
+    Get Property  button#clear-bibtex-file  hidden  ==  ${TRUE}
+
+
+User can import valid BibTeX entries while reporting invalid entries
+    Go To  http://${SERVER}/seed_db
+    Go To  ${HOME_URL}
+    ${content}=  Catenate  SEPARATOR=\n
+    ...  @article{RobotImportArticle,
+    ...    author = {Grace Hopper},
+    ...    title = {A valid imported article},
+    ...    year = {2025},
+    ...    journal = {Example Journal}
+    ...  }
+    ...  @article{MissingJournal,
+    ...    author = {Ada Lovelace},
+    ...    title = {Missing a required field},
+    ...    year = {2024}
+    ...  }
+    ...  @customtype{UnsupportedEntry,
+    ...    title = {Unsupported entry type}
+    ...  }
+    VAR  &{upload}  name=references.bib  mimeType=application/x-bibtex  buffer=${content}
+    Upload File By Selector  input#bibtex-file  ${upload}
+    Click  .bibtex-import-form button[type="submit"]
+    Get Text  .form-status  *=  Imported 1 reference. Skipped 2 entries
+    Get Text  .form-status  *=  MissingJournal
+    Get Text  .form-status  *=  UnsupportedEntry
+    Get Text  .reference >> nth=4 >> .citation-key  ==  \\cite{RobotImportArticle}
+
+
 User can download a BibTeX file for the active folder
     Go To  http://${SERVER}/seed_db
     Go To  ${HOME_URL}
