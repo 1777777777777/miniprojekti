@@ -1,15 +1,29 @@
 """Read and validate BibTeX file contents."""
 
 from dataclasses import dataclass
+from typing import TypedDict
 
 import bibtexparser
 from bibtexparser.bibdatabase import UndefinedString
 from bibtexparser.bparser import BibTexParser
 from bibtexparser.bibtexexpression import BibtexExpression
 
+from util import extract_reference_fields
+
+
+BIBTEX_REFERENCE_TYPES = {
+    "book": "book",
+    "article": "article",
+    "inproceedings": "inproceedings",
+}
+
 
 class BibTeXParseError(ValueError):
     """Raised when BibTeX input is malformed or cannot be decoded."""
+
+
+class UnsupportedBibTeXTypeError(ValueError):
+    """Raised when a BibTeX entry type is not supported by the application."""
 
 
 # pylint: disable=too-few-public-methods
@@ -19,6 +33,13 @@ class BibTeXEntry:
 
     entry_type: str
     key: str
+    fields: dict[str, str]
+
+
+class BibTeXReference(TypedDict):
+    """A reference in the shape used by the application's import workflows."""
+
+    reference_type: str
     fields: dict[str, str]
 
 
@@ -69,3 +90,18 @@ def parse_bibtex(content: str | bytes) -> list[BibTeXEntry]:
         )
 
     return entries
+
+
+def convert_bibtex_entry(entry: BibTeXEntry) -> BibTeXReference:
+    """Convert a parsed BibTeX entry to the application's reference model."""
+    reference_type = BIBTEX_REFERENCE_TYPES.get(entry.entry_type.casefold())
+    if reference_type is None:
+        raise UnsupportedBibTeXTypeError(
+            f"Unsupported BibTeX entry type '{entry.entry_type}'."
+        )
+
+    fields = extract_reference_fields(
+        reference_type,
+        {"key": entry.key, **entry.fields},
+    )
+    return {"reference_type": reference_type, "fields": fields}
