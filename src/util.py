@@ -44,6 +44,7 @@ def extract_reference_fields(ref_type, form_data):
 def normalize_publication_year(raw_year):
     year = str(raw_year or "").strip()
     normalized = year.lstrip("0") if year.isascii() and year.isdecimal() else ""
+    # removes leading zeroes from the year number
     if not normalized:
         return None, "Publication year must be a positive number."
 
@@ -90,13 +91,13 @@ def reference_matches(reference, query):
 def filter_references(references, query):
     clean_query = query.strip()
     if not clean_query:
-        return list(references)
+        return list(references) # by default, returns all references if the search query is empty
 
     return [
         reference
         for reference in references
         if reference_matches(reference, clean_query)
-    ]
+    ] # returns a list of references that match the search query
 
 
 def is_valid_folder_name_length(folder_name):
@@ -111,5 +112,5 @@ def disambiguate_folder_name(existing_names, base_name=DEFAULT_FOLDER_NAME):
 
     suffix = 2
     while f"{clean_base} ({suffix})" in existing:
-        suffix += 1
+        suffix += 1 # increments the suffix number until a unique folder name is found
     return f"{clean_base} ({suffix})"

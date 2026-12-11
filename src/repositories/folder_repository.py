@@ -58,5 +58,5 @@ def next_folder_name(base_name=DEFAULT_FOLDER_NAME, exclude_id=None):
         folder["name"]
         for folder in get_folders()
         if folder["id"] != exclude_id
-    ]
+    ] # finds all folders that use the same name
     return disambiguate_folder_name(existing, base_name)
