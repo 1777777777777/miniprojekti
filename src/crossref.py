@@ -38,7 +38,7 @@ def _normalize_doi(raw_doi):
     if not isinstance(raw_doi, str):
         raise InvalidDOIError
 
-    doi = DOI_PREFIX_PATTERN.sub("", raw_doi.strip(), count=1)
+    doi = DOI_PREFIX_PATTERN.sub("", raw_doi.strip(), count=1) # Removes the DOI prefix if it exists
     if not DOI_PATTERN.fullmatch(doi):
         raise InvalidDOIError
 
@@ -52,7 +52,7 @@ def _first_text(value):
     if isinstance(value, list):
         for item in value:
             if isinstance(item, str) and item.strip():
-                return item.strip()
+                return item.strip() # returns the first non-empty string in the list
 
     return ""
 
@@ -66,7 +66,7 @@ def _author_names(authors):
         if not isinstance(author, dict):
             continue
 
-        name = _first_text(author.get("name"))
+        name = _first_text(author.get("name")) # retrieves the full name of the author if it exists
         if not name:
             name = " ".join(
                 part
@@ -75,38 +75,38 @@ def _author_names(authors):
                     _first_text(author.get("family")),
                 )
                 if part
-            )
+            ) # otherwise, tries to construct the name from the given and family names
         if name:
-            names.append(name)
+            names.append(name) # adds all names together to a list, provided they exist
 
     return names
 
 
 def _publication_year(message):
-    for field in ("published-print", "published-online", "issued"):
-        publication_date = message.get(field)
+    for field in ("published-print", "published-online", "issued"): # looks through the publication date fields in order of preference
+        publication_date = message.get(field) # retrieves the publication date field from the message
         if not isinstance(publication_date, dict):
             continue
 
         date_parts = publication_date.get("date-parts")
         if not isinstance(date_parts, list) or not date_parts:
             continue
-        first_date = date_parts[0]
+        first_date = date_parts[0] # retrieves the first date part, which is usually a list of integers representing the year, month, and day
         if not isinstance(first_date, list) or not first_date:
             continue
 
         year = str(first_date[0])
         if year.isascii() and year.isdecimal() and int(year) > 0:
-            return year
+            return year # returns the first valid year found in the publication date fields
 
     return ""
 
 
 def _citation_key(author_names, title, year):
-    source = author_names[0] if author_names else title
-    key_source = "".join(character for character in source if character.isalnum())
-    year_suffix = year[:100]
-    key_source = key_source[:100 - len(year_suffix)] or "Reference"
+    source = author_names[0] if author_names else title # uses the first author's name if it exists, otherwise uses the title
+    key_source = "".join(character for character in source if character.isalnum()) # removes all non-alphanumeric characters from the source
+    year_suffix = year[:100] # adds the year as a suffix to the key
+    key_source = key_source[:100 - len(year_suffix)] or "Reference" # ensures that key is maximum 100 chars
     return f"{key_source}{year_suffix}"
 
 
@@ -158,7 +158,7 @@ def lookup_crossref_reference(raw_doi):
     )
 
     try:
-        with urlopen(request, timeout=10) as response:
+        with urlopen(request, timeout=10) as response: # tries to retrieve the reference data from Crossref API
             payload = json.load(response)
     except HTTPError as error:
         if error.code == 404:

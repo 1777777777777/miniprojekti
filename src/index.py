@@ -48,9 +48,9 @@ def _load_folder_view(selected_folder_id=None):
         active_folder = next(
             (folder for folder in folders if folder["id"] == selected_folder_id),
             None,
-        )
+        ) # finds the activated folder based of the id
     if active_folder is None and folders:
-        active_folder = folders[0]
+        active_folder = folders[0] # set the first folder as active by default if no other fodler is selected
 
     references = (
         get_references(folder_id=active_folder["id"])
@@ -143,7 +143,7 @@ def add_folder():
     if not is_valid_folder_name_length(base_name):
         abort(400)
 
-    name = next_folder_name(base_name or DEFAULT_FOLDER_NAME)
+    name = next_folder_name(base_name or DEFAULT_FOLDER_NAME) # Adds a suffix to the folder name if it already exists
     try:
         folder = create_folder(name)
         return redirect(url_for("index", folder=folder["id"]))
@@ -156,11 +156,11 @@ def add_folder():
 def rename_folder_route(folder_id):
     base_name = request.form.get("folder_name", "").strip()
     if not base_name:
-        return redirect(url_for("index", folder=folder_id))
+        return redirect(url_for("index", folder=folder_id)) # redirects back if the new name is empty
     if not is_valid_folder_name_length(base_name):
         abort(400)
 
-    name = next_folder_name(base_name, exclude_id=folder_id)
+    name = next_folder_name(base_name, exclude_id=folder_id) # Adds a suffix to the folder name if it already exists
     try:
         renamed = rename_folder(folder_id, name)
     except IntegrityError:
@@ -189,7 +189,7 @@ def new_reference():
         folder_id = request.args.get("folder", type=int)
         folder = get_folder(folder_id) if folder_id is not None else None
         if folder is None and folders:
-            folder = folders[0]
+            folder = folders[0] # set the first folder as active by default if no other fodler is selected
         return render_template(
             "new_reference.html",
             error=None,
@@ -209,7 +209,7 @@ def new_reference():
         ), 400
     folder_id = request.form.get("folder_id", type=int)
     folder = get_folder(folder_id) if folder_id is not None else None
-    filled = request.form.to_dict()
+    filled = request.form.to_dict() # Retrieves the form data submitted by the user and converts it into a dictionary
     filled["reference_type"] = ref_type
 
     filled.update(extract_reference_fields(ref_type, request.form))
@@ -231,7 +231,7 @@ def new_reference():
             {**filled, "year": int(filled["year"])},
             target_folder["id"],
         )
-        return redirect(url_for("index", folder=target_folder["id"]))
+        return redirect(url_for("index", folder=target_folder["id"])) # Redirects back to home page
 
     except IntegrityError:
         db.session.rollback()
@@ -264,7 +264,7 @@ def lookup_doi():
         return jsonify(error=validation_error), 400
 
     try:
-        reference = lookup_crossref_reference(payload.get("doi"))
+        reference = lookup_crossref_reference(payload.get("doi")) # Looks up the reference data
     except InvalidDOIError:
         return jsonify(error="Enter a valid DOI."), 400
     except DOINotFoundError:
@@ -280,7 +280,7 @@ def lookup_doi():
     reference["fields"]["key"] = next_reference_key(
         reference["fields"]["key"],
         folder_id,
-    )
+    ) # Adds a suffix to the reference key if it already exists in the folder
     return jsonify(reference)
 
 
@@ -304,7 +304,7 @@ def edit_reference(ref_type, ref_id):
             folder=folder,
         )
 
-    filled = extract_reference_fields(ref_type, request.form)
+    filled = extract_reference_fields(ref_type, request.form) # Retrieves the data submitted by the user and converts it into a dictionary
     error = validate_reference_form(ref_type, filled)
     if error:
         return render_template(
@@ -317,7 +317,7 @@ def edit_reference(ref_type, ref_id):
 
     try:
         update_reference(ref_type, ref_id, {**filled, "year": int(filled["year"])})
-        return redirect(url_for("index", folder=reference["folder_id"]))
+        return redirect(url_for("index", folder=reference["folder_id"])) # Redirects to folder page
     except IntegrityError:
         db.session.rollback()
         return render_template(
@@ -336,7 +336,7 @@ def download_folder_bibtex(folder_id):
         abort(404)
 
     references = get_references(folder_id=folder_id)
-    bibtex = "\n".join(_format_bibtex(reference).rstrip() for reference in references)
+    bibtex = "\n".join(_format_bibtex(reference).rstrip() for reference in references) # Separates the references with a newline character and formats them into BibTeX format
     if bibtex:
         bibtex += "\n"
 

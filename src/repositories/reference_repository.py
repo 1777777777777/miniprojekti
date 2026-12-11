@@ -42,6 +42,7 @@ def get_references_by_ids(ref_ids):
 
 
 def _folder_keys(folder_id):
+    # Finds all references that use the same key
     sql = text("SELECT key FROM reference_items WHERE folder_id = :folder_id")
     return set(db.session.execute(sql, {"folder_id": folder_id}).scalars())
 
@@ -50,13 +51,13 @@ def _disambiguate_key(base_key, existing_keys):
     max_length = MAX_FIELD_LENGTHS["key"]
     base = base_key[:max_length] or "Reference"
     if base not in existing_keys:
-        return base
+        return base # Returns base key if there are no duplicates
 
     suffix_number = 2
     while True:
         suffix = f"_{suffix_number}"
         candidate = f"{base[:max_length - len(suffix)]}{suffix}"
-        if candidate not in existing_keys:
+        if candidate not in existing_keys: # Increments suffix until no duplicates are found
             return candidate
         suffix_number += 1
 
@@ -65,7 +66,7 @@ def next_reference_key(base_key, folder_id):
     if folder_id is None:
         return base_key[:MAX_FIELD_LENGTHS["key"]] or "Reference"
 
-    return _disambiguate_key(base_key, _folder_keys(folder_id))
+    return _disambiguate_key(base_key, _folder_keys(folder_id)) # Adds suffix if there are multiple with the same key
 
 
 def move_references(ref_ids, target_folder_id):
